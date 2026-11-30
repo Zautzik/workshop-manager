@@ -44,16 +44,25 @@ línea de Windows dentro del cuerpo; git no debe convertirlos.
    Si `01_schema.sql` cambió, revisá el diff antes de seguir.
 2. **Crear el proyecto** en Supabase (plan de A1), región cercana a Chile.
    Anotá la contraseña de la base en el gestor de contraseñas, no en el repo.
-3. **Aplicar** (Docker y el stack local arriba; corre psql desde ese contenedor):
+3. **Aplicar** (Docker y el stack local arriba; corre psql desde ese contenedor).
+   La contraseña va en una variable, no en el comando (no queda en el historial):
    ```powershell
-   powershell -File scripts/apply-baseline.ps1 -DbUrl "postgresql://postgres:<pw>@db.<ref>.supabase.co:5432/postgres"
+   $env:PGPASSWORD = '<pw>'
+   powershell -File scripts/apply-baseline.ps1 -DbUrl "postgresql://postgres@db.<ref>.supabase.co:5432/postgres"
    ```
    Se niega si la base ya tiene tablas o si es staging.
-4. **Comparar con staging** (sólo lectura en las dos):
+   **Riesgo conocido:** Supabase viene restringiendo quién es dueño de
+   `storage.objects`. Si `02_platform` falla con *must be owner of table
+   objects*, crear las 4 reglas de `ot-images` desde el panel (Storage →
+   Policies) con el texto de `02_platform.sql`, y correr el resto del archivo
+   (buckets y cron) sin esas líneas. El ensayo local, como `postgres`, pasó.
+4. **Comparar con staging** (sólo lectura en las dos). Esta herramienta del
+   CLI necesita la contraseña dentro de la URL; el script la pasa sin shell:
    ```powershell
    node scripts/compare-db-structure.mjs "postgresql://postgres:<pw>@db.<ref>.supabase.co:5432/postgres"
+   Remove-Item Env:PGPASSWORD
    ```
-   Tiene que decir *Idénticas en estructura y permisos*.
+   Tiene que decir *Idénticas en estructura y permisos* (columnas incluidas).
 5. **Auditorías** con un `.env.local` que apunte a producción (en una carpeta
    aparte, no pises el tuyo): `check-anon-visibility` y `check-rls-drift`.
 6. **Salud:** desplegar la app contra producción (C2) y `GET /api/health` → 200.

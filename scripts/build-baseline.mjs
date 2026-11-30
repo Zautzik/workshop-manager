@@ -22,9 +22,10 @@
 // is D2, loaded by the owner's templates.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { buildAclReset } from './lib/acl-reset.mjs';
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dump = path.join(root, 'supabase/.dump');
 const out = path.join(root, 'supabase/baseline');
 
@@ -104,7 +105,9 @@ fs.writeFileSync(path.join(out, '01b_permissions.sql'), stamp + buildAclReset(sc
 // 03 — system settings, as INSERTs (they also run through the SQL API, which
 // has no COPY … FROM stdin).
 const data = read('data.sql');
-const cfg = [stamp, 'BEGIN;\n'];
+// No BEGIN/COMMIT: apply-baseline.ps1 runs every file in one transaction
+// (psql -1), and a COMMIT inside would end it early.
+const cfg = [stamp];
 const counts = {};
 for (const t of CONFIG_TABLES) {
 	const b = copyBlock(data, `"public"."${t}"`);
@@ -115,7 +118,7 @@ for (const t of CONFIG_TABLES) {
 		cfg.push(`INSERT INTO public."${t}" (${b.cols.map((c) => `"${c}"`).join(', ')}) VALUES (${r.map(lit).join(', ')}) ON CONFLICT DO NOTHING;`);
 	}
 }
-cfg.push('\nCOMMIT;\n');
+cfg.push('');
 fs.writeFileSync(path.join(out, '03_config.sql'), cfg.join('\n'));
 
 // 04 — the migration history, marked applied.

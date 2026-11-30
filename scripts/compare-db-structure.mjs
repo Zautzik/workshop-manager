@@ -5,8 +5,9 @@
 // Read-only on both sides (supabase db query --read-only). Compares what an
 // empty production database must share with staging — not the data:
 //   tables and columns, functions (full definitions), views, triggers, indexes,
-//   constraints, RLS switches, policies (public and storage), table and
-//   function permissions, the realtime publication, buckets and nightly jobs.
+//   constraints, RLS switches, policies (public and storage), table, column
+//   and function permissions, the realtime publication, buckets and nightly
+//   jobs.
 //
 // Why item by item: totals hid the one thing that mattered. On 2026-11-30 the
 // counts all matched while 14 tables and 42 functions had MORE permissions
@@ -38,6 +39,7 @@ union all select 'con ' || c.relname || ' ' || k.conname || ' ' || md5(regexp_re
 union all select 'rls ' || relname || ' ' || relrowsecurity::text from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'
 union all select 'pol ' || schemaname || '.' || tablename || ' ' || policyname || ' ' || md5(cmd || ${np('qual')} || ${np('with_check')} || array_to_string(roles, ',') || permissive) from pg_policies where schemaname in ('public', 'storage')
 union all select 'acl ' || relname || ' ' || md5(coalesce(relacl::text, '')) from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r','v','m','S')
+union all select 'colacl ' || c.relname || '.' || a.attname || ' ' || md5(a.attacl::text) from pg_attribute a join pg_class c on c.oid = a.attrelid where c.relnamespace = 'public'::regnamespace and a.attnum > 0 and not a.attisdropped and a.attacl is not null
 union all select 'facl ' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ') ' || md5(coalesce(p.proacl::text, '')) from pg_proc p where p.pronamespace = 'public'::regnamespace
 union all select 'pub ' || tablename from pg_publication_tables where pubname = 'supabase_realtime'
 union all select 'bucket ' || id || ' ' || public::text || ' ' || coalesce(file_size_limit::text, '') from storage.buckets
@@ -53,10 +55,17 @@ const KNOWN = [
 const file = path.join(os.tmpdir(), `compare-structure-${process.pid}.sql`);
 fs.writeFileSync(file, SQL);
 
+// npx's own script, run by this same node: no shell in between, so a database
+// password with & ^ % $ reaches the CLI intact instead of being parsed by cmd.
+const NPX = path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npx-cli.js');
+if (!fs.existsSync(NPX)) {
+	console.error(`No encuentro ${NPX} (npx de esta instalación de Node).`);
+	process.exit(2);
+}
+
 function items(remoteFlag) {
-	const out = execFileSync('npx', ['supabase', 'db', 'query', '-f', file, remoteFlag, '--read-only'], {
+	const out = execFileSync(process.execPath, [NPX, 'supabase', 'db', 'query', '-f', file, remoteFlag, '--read-only'], {
 		encoding: 'utf8',
-		shell: process.platform === 'win32',
 		stdio: ['ignore', 'pipe', 'ignore'],
 		maxBuffer: 64 * 1024 * 1024,
 	});

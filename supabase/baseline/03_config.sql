@@ -2,8 +2,6 @@
 -- Staging en la versión 20261128120000 (220 migraciones). No editar a mano: regenerar.
 
 
-BEGIN;
-
 
 -- ot_role_transitions: 46 filas
 INSERT INTO public."ot_role_transitions" ("role", "to_status") VALUES ('supervisor', 'outsourced') ON CONFLICT DO NOTHING;
@@ -96,5 +94,3 @@ INSERT INTO public."supplier_categories" ("id", "name", "kind", "created_at") VA
 INSERT INTO public."supplier_categories" ("id", "name", "kind", "created_at") VALUES ('1a459924-2ff7-4347-a436-a5126db04745', 'Servicios tercerizados', 'service', '2026-07-05 01:06:28.19538+00') ON CONFLICT DO NOTHING;
 INSERT INTO public."supplier_categories" ("id", "name", "kind", "created_at") VALUES ('8f71e65a-5c4f-4e71-b12f-8c5ff1d2ea42', 'Limpieza de oficinas', 'service', '2026-07-05 01:06:28.19538+00') ON CONFLICT DO NOTHING;
 INSERT INTO public."supplier_categories" ("id", "name", "kind", "created_at") VALUES ('7daf5dc4-eb0a-4e94-99d0-c26cc6d59119', 'Logística y transporte', 'service', '2026-07-05 01:06:28.19538+00') ON CONFLICT DO NOTHING;
-
-COMMIT;
