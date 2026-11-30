@@ -84,6 +84,10 @@ type Fail = { ok: false; status: number; error: string };
 /**
  * La OT tiene que existir y seguir abierta. Una OT `completed` ya cerró su
  * costo: corregirlo después movería un margen que alguien ya leyó.
+ *
+ * Una OT CANCELADA (`cancelled_at`, una marca, no un estado) sí se corrige.
+ * Decisión del dueño (2026-11-30): la factura tardía de un tercerizado que
+ * ya trabajó en ella tiene que poder cargarse a la OT que la causó.
  */
 async function otAbierta(db: SupabaseClient, otId: string): Promise<Fail | null> {
 	const { data, error } = await db.from('ots').select('id, status').eq('id', otId).maybeSingle();

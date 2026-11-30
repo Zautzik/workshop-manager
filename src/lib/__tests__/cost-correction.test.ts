@@ -10,7 +10,7 @@ import { ledgerCategory, recordCostCorrection } from '../cost-correction';
  * que no tiene otro dueño (un tercerizado, una terminación externa, un extra)
  * entra como corrección: al libro, con motivo, marcada como tal.
  */
-function base(otStatus: string | null = 'workshop') {
+function base(otStatus: string | null = 'workshop', cancelledAt: string | null = null) {
 	const filas: Record<string, unknown>[] = [];
 	const db = {
 		from: (t: string) => ({
@@ -19,7 +19,7 @@ function base(otStatus: string | null = 'workshop') {
 			select: () => ({
 				eq: () => ({
 					maybeSingle: async () => ({
-						data: t === 'ots' && otStatus ? { id: OT, status: otStatus } : null,
+						data: t === 'ots' && otStatus ? { id: OT, status: otStatus, cancelled_at: cancelledAt } : null,
 						error: null,
 					}),
 				}),
@@ -102,6 +102,18 @@ describe('recordCostCorrection', () => {
 			expect(r).toMatchObject({ ok: false, status: esperado });
 			expect(filas).toHaveLength(0);
 		}
+	});
+
+	it('una OT cancelada sí se corrige: la factura tardía de un tercerizado va a la OT que la causó (dueño, 2026-11-30)', async () => {
+		const { db, filas } = base('offset_printing', '2026-11-29T15:00:00Z');
+		const r = await recordCostCorrection(db as never, {
+			otId: OT,
+			actorId: ACTOR,
+			reason: 'Factura del laminador, llegó después de cancelar',
+			lines: [tercerizado],
+		});
+		expect(r.ok).toBe(true);
+		expect(filas).toHaveLength(1);
 	});
 
 	it('una línea sin descripción, sin cantidad o con costo negativo se rechaza entera', async () => {
