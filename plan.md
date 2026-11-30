@@ -244,10 +244,21 @@ our own daily dump (schema + data + auth + storage list) to a place outside
 Supabase. The steps are in [docs/backup-y-restauracion.md](docs/backup-y-restauracion.md).
 *Done when:* 7 consecutive daily dumps exist off-site.
 
-**E2 · Test restore (M) — pending since 2026-10-15.** Restore the latest dump
-into a scratch project and open the app against it.
+**E2 · Test restore (M).** ✅ 2026-11-30. Restore the latest dump
+into a scratch database and open the app against it.
 *Done when:* the restored app shows the same OTs, stock and costs; restore
 time written down.
+*Result:* `scripts/local-db-restore.ps1 -Refresh` (fresh cloud dump → wiped
+local stack) took **401 s** (6.7 min, dump included; 636 s on the first try,
+2026-11-27). A 17-point fingerprint (counts plus checksums of OTs, lots/stock,
+cost lines, totals, tables, functions, policies, auth users) matched the cloud
+exactly. The app ran against it: OT 41118 shows the same real cost as the cloud
+ledger ($41,379,509). Found and fixed: the dump never carried the migration
+history (`supabase_migrations`), so a restored DB didn't know which migrations
+it had — the script now dumps and loads it (220 entries). Known, harmless: two
+empty auth tables (`custom_oauth_providers`, `saml_providers`) with newer
+cloud columns. Scratch DB was the local Docker stack, not a new Supabase
+project; repeat once against a new project when C1 creates production.
 
 **E3 · Recovery runbook (S).** One page: who decides, how to restore, how the
 shop works meanwhile (A6), how paper reports are loaded afterwards.
@@ -390,6 +401,7 @@ Ordered by value to the shop.
 | 2026-11-27 | B7 code: corrections to the ledger, cost analysis on the ledger (migration pending) | 478f636 |
 | 2026-11-27 | B7 hardening: reversal instead of delete, closed-OT guard, per-unit quantities | 8f1a9aa |
 | 2026-11-27 | B7 closed: both migrations on the cloud; types.ts regenerated from the cloud | 337ce66 |
+| 2026-11-30 | E2 test restore: 401 s, identical to the cloud; migration history now restored; cancelled OTs accept corrections (owner) | (this commit) |
 | 2026-11-28 | PR #3: WhatsApp claim before processing; master merged (owner settled the key scheme and both bodega layers); OT cancel, rollback reversal, split lineage. Migrations `20261115120000` (recorded) and `20261128120000` (renamed from a duplicate version) on the cloud | fe6349a |
 | 2026-11-28 | README, NOTES (§15–§22), MASTERCLASS and this plan brought up to date | 6d1bcc6 |
 | 2026-11-28 | PR #4 merged (docs); all branches synced with GitHub and found merged; I12 branch cleanup raised | 51a84fb |

@@ -180,9 +180,12 @@ export function OTCostAnalysisReport() {
 
   const fmtMoney = (n: number) => `$${Math.round(n).toLocaleString()}`;
   /** Una unidad: el número. Varias: «1.000 pliegos + 3,5 kg». Ninguna: —. */
-  const fmtQtys = (single: number | null, list: { unit: string; qty: number }[] | undefined) => {
+  // withUnit: when the Unit column can't name this side's unit (it says
+  // «varias unidades», or the other side's), the number carries its own.
+  const fmtQtys = (single: number | null, list: { unit: string; qty: number }[] | undefined, withUnit = false) => {
     if (list && list.length > 1) return list.map((q) => `${q.qty.toLocaleString()} ${q.unit}`).join(' + ');
-    return single !== null && single > 0 ? single.toLocaleString() : '—';
+    if (single === null || single <= 0) return '—';
+    return withUnit && list?.length === 1 ? `${single.toLocaleString()} ${list[0].unit}` : single.toLocaleString();
   };
 
   return (
@@ -424,7 +427,11 @@ export function OTCostAnalysisReport() {
                           {item.estimated_unit || item.actual_unit}
                         </TableCell>
                         <TableCell className="text-right text-sm">
-                          {fmtQtys(item.actual_qty, item.actual_quantities)}
+                          {fmtQtys(
+                            item.actual_qty,
+                            item.actual_quantities,
+                            (item.estimated_unit || item.actual_unit) !== item.actual_unit,
+                          )}
                         </TableCell>
                         <TableCell className="text-right text-sm">
                           {item.estimated_cost > 0 ? fmtMoney(item.estimated_cost) : '—'}

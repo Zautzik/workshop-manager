@@ -25,6 +25,11 @@ if ($Refresh -or -not (Test-Path "$dump/data.sql")) {
 	npx supabase db dump --linked -f "$dump/schema.sql"; Assert-Ok 'schema dump'
 	npx supabase db dump --linked --role-only -f "$dump/roles.sql"; Assert-Ok 'roles dump'
 	npx supabase db dump --linked --data-only --use-copy -f "$dump/data.sql"; Assert-Ok 'data dump'
+	# The default dump leaves out supabase_migrations, so a restored database
+	# never knew which migrations it already had (found in the E2 test restore,
+	# 2026-11-30). Dumped on its own and loaded last.
+	npx supabase db dump --linked --schema supabase_migrations -f "$dump/migrations_schema.sql"; Assert-Ok 'migration history schema dump'
+	npx supabase db dump --linked --data-only --use-copy --schema supabase_migrations -f "$dump/migrations_data.sql"; Assert-Ok 'migration history data dump'
 }
 node scripts/local-db-fixups.mjs $dump; Assert-Ok 'fixups'
 
@@ -36,9 +41,14 @@ npx supabase start 2>&1 | Out-Null; Assert-Ok 'supabase start'
 # tables or columns the local stack doesn't have. Known and harmless (MFA
 # recovery codes, SCIM, one-time tokens, bucket lifecycle). Buckets are
 # re-inserted by post.sql.
-$expected = 'auth\.(mfa_recovery_code|scim_)|one_time_tokens|storage\.|lifecycle|buckets|syntax error at or near "ot"'
+# custom_oauth_providers / saml_providers (2026-11-30): newer auth columns; the
+# project uses neither and both tables were empty in the cloud.
+$expected = 'auth\.(mfa_recovery_code|scim_)|one_time_tokens|storage\.|lifecycle|buckets|syntax error at or near "ot"|custom_oauth_providers|saml_providers'
 
-foreach ($f in 'roles', 'schema', 'pre', 'data', 'post') {
+$steps = @('roles', 'schema', 'pre', 'data', 'post')
+if (Test-Path "$dump/migrations_data.sql") { $steps += 'migrations_schema', 'migrations_data' }
+else { Write-Host '== No migration history in this dump (older than 2026-11-30): run with -Refresh to include it' -ForegroundColor Yellow }
+foreach ($f in $steps) {
 	docker cp "$dump/$f.sql" "${db}:/tmp/$f.sql" | Out-Null
 	$out = docker exec -e PGPASSWORD=postgres $db psql -h 127.0.0.1 -U supabase_admin -d postgres -q -f "/tmp/$f.sql" 2>&1 | ForEach-Object { "$_" }
 	# -cmatch: psql's own "error: invalid command \." lines are just the tail of
@@ -55,4 +65,5 @@ docker exec -e PGPASSWORD=postgres $db psql -h 127.0.0.1 -U supabase_admin -d po
 	-c "select 'purchases ' || count(*) from public.purchases" `
 	-c "select 'ot_cost_lines ' || count(*) from public.ot_cost_lines" `
 	-c "select 'auth.users ' || count(*) from auth.users" `
-	-c "select 'buckets ' || string_agg(id, ',') from storage.buckets"
+	-c "select 'buckets ' || string_agg(id, ',') from storage.buckets" `
+	-c "select 'migrations ' || count(*) || ', last ' || max(version) from supabase_migrations.schema_migrations"

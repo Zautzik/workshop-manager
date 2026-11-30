@@ -5,7 +5,7 @@ Qué se respalda, con qué comando, dónde queda, y cómo se prueba que sirve.
 | | |
 |---|---|
 | Escrito | 2026-10-14, como Fase 0 del [plan de remediación](audit-remediation-plan-2026-10-14.md) |
-| Estado | **Primer respaldo tomado el 2026-10-15.** Los tres dumps corrieron OK. La restauración de prueba sigue pendiente — ver §3. |
+| Estado | **Primer respaldo tomado el 2026-10-15.** Los tres dumps corrieron OK. **Restauración probada el 2026-11-30** (local, 401 s, idéntica a la nube) — ver §3. |
 | Por qué existe | La checklist de salida a producción de julio tiene el ítem de respaldo sin marcar. El repositorio no tenía script de dump, prueba de restauración, ni procedimiento para operar con la aplicación caída. |
 
 ---
@@ -91,7 +91,7 @@ Anotar acá la fecha de la última restauración probada:
 
 | Fecha del dump | Restaurado y verificado | Por |
 |---|---|---|
-| — | — | — |
+| 2026-11-30 (nube, tomado en el momento) | 2026-11-30: `scripts/local-db-restore.ps1 -Refresh` en el stack local, 401 s. 17 controles (conteos y checksums de OTs, lotes/stock, líneas de costo, tablas, funciones, policies) idénticos a la nube; la app muestra el mismo costo real (OT 41118, $41.379.509). El historial de migraciones (`supabase_migrations`) no venía en el dump: ahora el script lo baja y lo carga. | E2 de plan.md |
 
 ---
 
