@@ -255,6 +255,14 @@ Found and fixed on the way: the catalog's digital click price was never
 read (costing always used $595, «tarifa supuesta»).
 Open: comunas go as SII codes (no name list in the app yet); the template
 lists no RUT for employees because the table has no such column.
+**Review (same day):** WhatsApp sender lookup compared phone *text*, so
+the 38 of 39 staging phones stored with spaces were never recognised —
+reports arrived from an «unknown» sender. Fixed (`src/lib/phone-match.ts`,
+digits only; a number shared by two people now goes to review instead of to
+the first); probed on the staging copy: 39/39 right. **Staging data to fix
+(owner):** the catalog row `barniz` is priced per kg ($25.000, tinta) but the
+engine reads it as varnishing *per hour* — staging quotes varnish at
+$25.000/h. The production template only accepts it per hour.
 
 **D3 · Remove demo data (M).** The seed (QA-STRESS-TEST OTs, 218 seed OCs,
 demo labour, cloned OTs 41260–41269…) must not reach production. Since
@@ -436,7 +444,8 @@ Ordered by value to the shop.
 | 2026-11-30 | E2 test restore: 401 s, identical to the cloud; migration history now restored; cancelled OTs accept corrections (owner) | 56823bc |
 | 2026-11-30 | C1 dev part: baseline + apply/compare scripts, rehearsal identical to staging; restore/baseline permission hole fixed | 819df8c |
 | 2026-11-30 | C1 review fixes (password handling, column permissions, transactions) | 8e13ad1 |
-| 2026-11-30 | D2 machinery: templates, checker, loader, runbook; digital click price now read from the catalog | (this commit) |
+| 2026-11-30 | D2 machinery: templates, checker, loader, runbook; digital click price now read from the catalog | f5e6443 |
+| 2026-11-30 | D2 review: WhatsApp now recognises phones stored with spaces (38 of 39 staff were unmatched); loader guards (case, `$`, changed hire date, phones) | (this commit) |
 | 2026-11-28 | PR #3: WhatsApp claim before processing; master merged (owner settled the key scheme and both bodega layers); OT cancel, rollback reversal, split lineage. Migrations `20261115120000` (recorded) and `20261128120000` (renamed from a duplicate version) on the cloud | fe6349a |
 | 2026-11-28 | README, NOTES (§15–§22), MASTERCLASS and this plan brought up to date | 6d1bcc6 |
 | 2026-11-28 | PR #4 merged (docs); all branches synced with GitHub and found merged; I12 branch cleanup raised | 51a84fb |

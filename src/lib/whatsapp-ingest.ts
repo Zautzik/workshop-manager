@@ -27,6 +27,7 @@ import { checkRateLimit, retryAfterSeconds } from '@/lib/rate-limiter';
 import { resolveMetaMediaUrl } from '@/lib/whatsapp-media';
 import { tryProcessMaintenanceMessage } from '@/lib/whatsapp-maintenance-ingest';
 import logger from '@/lib/logger';
+import { phoneDigits, pickEmployeeByPhone } from '@/lib/phone-match';
 import type { Database, Json } from '@/integrations/supabase/types';
 
 type LogArgs = Database['public']['Functions']['insert_whatsapp_log_idempotent']['Args'];
@@ -502,51 +503,40 @@ export interface EmployeeMatch {
 }
 
 /**
- * Busca el empleado dueño de un número -- exacto primero, por sufijo después
- * (los números llegan de Meta con y sin código de país/9). Extraída de
- * processMessage para que whatsapp-maintenance-ingest.ts identifique al
- * remitente con la misma lógica exacta, no una reimplementación aparte que
- * pueda desalinearse.
+ * Busca el empleado dueño de un número. Extraída de processMessage para que
+ * whatsapp-maintenance-ingest.ts identifique al remitente con la misma lógica
+ * exacta, no una reimplementación aparte que pueda desalinearse.
+ *
+ * Compara sólo dígitos (src/lib/phone-match.ts). Antes comparaba el texto
+ * —exacto, luego `ilike '%<9 dígitos>'`— y un teléfono guardado con espacios
+ * («+56 9 1234 5678», 38 de 39 en staging) no calzaba nunca con lo que manda
+ * Meta («56912345678»): esos reportes llegaban de un remitente «desconocido»
+ * (revisión de D2, 2026-11-30). La plantilla de personas son decenas de filas:
+ * se leen todas y se compara en código, que es donde se pueden quitar los
+ * espacios.
  */
 export async function findEmployeeByPhone(from: string): Promise<EmployeeMatch | null> {
-  const cleanPhone = from.replace(/\D/g, '');
-  if (cleanPhone.length < 7) return null;
-  const phoneSuffix = cleanPhone.slice(-9);
+  if (phoneDigits(from).length < 8) return null;
 
-  const { data: exactEmployee, error: exactEmployeeError } = await supabaseAdmin
+  const { data, error } = await supabaseAdmin
     .from('employees')
     .select('id, full_name, phone')
-    .eq('phone', from)
-    .limit(1)
-    .maybeSingle();
+    .not('phone', 'is', null);
 
-  if (exactEmployeeError) {
-    logger.warn(
-      { err: exactEmployeeError, phone: redactPhone(from) },
-      'Exact employee lookup failed during webhook processing',
-    );
+  if (error) {
+    logger.warn({ err: error, phone: redactPhone(from) }, 'Employee phone lookup failed during webhook processing');
+    return null;
   }
 
-  if (exactEmployee) return exactEmployee;
-
-  const { data: suffixEmployees, error: suffixEmployeeError } = await supabaseAdmin
-    .from('employees')
-    .select('id, full_name, phone')
-    .ilike('phone', `%${phoneSuffix}`)
-    .limit(10);
-
-  if (suffixEmployeeError) {
-    logger.warn(
-      { err: suffixEmployeeError, phone: redactPhone(from) },
-      'Suffix employee lookup failed during webhook processing',
-    );
+  const match = pickEmployeeByPhone(from, (data ?? []) as EmployeeMatch[]);
+  if (!match) {
+    const tail = phoneDigits(from).slice(-9);
+    const shared = (data ?? []).filter((e) => phoneDigits(e.phone).slice(-9) === tail).length;
+    if (shared > 1) {
+      logger.warn({ phone: redactPhone(from), people: shared }, 'Two or more employees share this phone: report left unattributed');
+    }
   }
-
-  return (
-    suffixEmployees?.find((e) => e.phone?.replace(/\D/g, '').endsWith(phoneSuffix))
-    ?? suffixEmployees?.[0]
-    ?? null
-  );
+  return match;
 }
 
 export async function processMessage(input: InboundMessage): Promise<ProcessResult> {

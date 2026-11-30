@@ -168,6 +168,45 @@ describe('checking a filled list', () => {
 	});
 });
 
+describe('review fixes (2026-11-30)', () => {
+	it('real Excel date cells come back as the calendar day that was typed', () => {
+		const ws = XLSX.utils.aoa_to_sheet([['Código *', 'Nombre completo *', 'Área *', 'Fecha de ingreso'], ['E1', 'Ana', 'Corte', new Date(2024, 2, 15)]], { cellDates: true });
+		const wb = XLSX.utils.book_new();
+		XLSX.utils.book_append_sheet(wb, ws, DATA_SHEET);
+		const back = XLSX.read(XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }), { cellDates: true });
+		expect(readList(back, listById('personal')!).rows[0].hire_date).toBe('2024-03-15');
+	});
+
+	it('a phone must have the digits of a phone', () => {
+		const head = ['Código *', 'Nombre completo *', 'Área *', 'Teléfono'];
+		const r = readList(sheet(head, ['E1', 'Ana', 'Corte', '+56 9 1234 5678'], ['E2', 'Luis', 'Corte', 'anexo 12']), listById('personal')!);
+		expect(r.rows.map((x) => x.phone)).toEqual(['+56 9 1234 5678']);
+		expect(r.problems).toContainEqual(expect.objectContaining({ row: 3, column: 'Teléfono', level: 'error' }));
+	});
+
+	it('machines and suppliers are found whatever the case, so a reload does not duplicate them', () => {
+		const m = readList(sheet(['Nombre *', 'Tipo *'], ['Heidelberg SM 74', 'prensa offset']), listById('maquinas')!);
+		expect(buildSql([m], 'x')).toContain(`lower(name) = lower('Heidelberg SM 74')`);
+		const s = readList(sheet(['Nombre *'], ['Papeles Andinos']), listById('proveedores')!);
+		expect(buildSql([s], 'x')).toContain(`lower(supplier_name) = lower('Papeles Andinos')`);
+	});
+
+	it('a value containing $$ cannot break out of the guard block', () => {
+		const tro = readList(sheet(['Código *', 'Nombre *', 'RUT del cliente'], ['T-$$1', 'x', '76.543.210-3']), listById('troqueles')!);
+		const sql = buildSql([tro], 'x');
+		const guard = sql.split('\n').find((l) => l.startsWith('DO '))!;
+		const tag = /^DO (\$\w*\$)/.exec(guard)![1];
+		expect(tag).not.toBe('$$');
+		expect(guard.endsWith(`END ${tag};`)).toBe(true);
+		expect(guard.split(tag)).toHaveLength(3); // opens and closes once, nothing in between ends it
+	});
+
+	it('a changed hire date stops the load instead of adding a second contract', () => {
+		const p = readList(sheet(['Código *', 'Nombre completo *', 'Área *', 'Fecha de ingreso', 'Tipo de contrato'], ['E1', 'Ana', 'Corte', '01-03-2024', 'Jornada completa']), listById('personal')!);
+		expect(buildSql([p], 'x')).toMatch(/ya tiene un contrato con otra fecha de inicio/);
+	});
+});
+
 describe('the SQL', () => {
 	it('upsert writes only filled values and is safe with quotes', () => {
 		const sql = upsert('clients', `rut = '1-9'`, { name: `'O''Higgins Ltda'`, giro: null });

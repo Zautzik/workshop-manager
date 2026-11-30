@@ -80,6 +80,13 @@ teléfonos, y el repositorio es público).
   desde el paso 3.
 - Un troquel de un cliente que no existe detiene la carga con el nombre del
   troquel y el RUT.
+- Máquinas, proveedores y tarifas sin clave se reconocen sin importar
+  mayúsculas: «heidelberg sm 74» actualiza la misma máquina.
+- Cambiar la fecha de ingreso de alguien que ya tiene contrato detiene la
+  carga: eso se corrige en la app (Personas), para no dejar dos contratos.
+- El teléfono de cada persona es con el que el sistema reconoce sus reportes
+  por WhatsApp: se puede escribir con espacios, pero no se repite entre dos
+  personas (si se repite, sus reportes quedan para revisión).
 
 ## Ensayo (2026-11-30)
 

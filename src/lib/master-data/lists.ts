@@ -104,9 +104,31 @@ export function upsert(table: string, where: string, values: Record<string, stri
 
 const asLit = (r: Row, f: string): string | null => (r[f] === null || r[f] === undefined ? null : lit(r[f] as Value));
 
+/**
+ * A DO block whose dollar-quote tag does not occur in its body: with a fixed
+ * `$$`, a value containing «$$» (a die code is free text) would end the block
+ * early and the rest would run as SQL.
+ */
+export function doBlock(body: string): string {
+	let tag = 'md';
+	while (body.includes(`$${tag}$`)) tag += '_';
+	return `DO $${tag}$ BEGIN ${body} END $${tag}$;`;
+}
+
+/** Same name whatever the case: «heidelberg sm 74» must not become a second machine. */
+const sameName = (col: string, v: Value) => `lower(${col}) = lower(${lit(v)})`;
+
 /* ── column readers ──────────────────────────────────────────────────────── */
 
 const text = (max: number) => (c: Cell) => readText(c, max);
+
+/** As typed, but it must have the digits of a phone: WhatsApp finds people by it. */
+function readPhone(c: Cell): Read<Value> {
+	const t = readText(c, 40);
+	if (!t.ok || t.value === null) return t;
+	const digits = t.value.replace(/\D/g, '').length;
+	return digits >= 8 && digits <= 15 ? t : { ok: false, error: `«${t.value}» no parece un teléfono (van 8 a 15 dígitos)` };
+}
 const num = (o: Parameters<typeof readNumber>[1] = {}) => (c: Cell) => readNumber(c, o);
 const int = (min: number, max: number) => (c: Cell) => readNumber(c, { min, max, integer: true });
 
@@ -262,7 +284,7 @@ const tarifas: ListDef = {
 		}
 	},
 	sql: (r) => {
-		const where = r.catalog_key ? `catalog_key = ${lit(r.catalog_key)}` : `catalog_key IS NULL AND category = ${lit(r.category)} AND name = ${lit(r.name)}`;
+		const where = r.catalog_key ? `catalog_key = ${lit(r.catalog_key)}` : `catalog_key IS NULL AND category = ${lit(r.category)} AND ${sameName('name', r.name)}`;
 		return upsert('cost_catalog', where, {
 			catalog_key: asLit(r, 'catalog_key'),
 			name: asLit(r, 'name'),
@@ -288,7 +310,7 @@ const clientes: ListDef = {
 		{ header: 'Dirección', field: 'address', help: 'Opcional.', read: text(200) },
 		{ header: 'Ciudad', field: 'city', help: 'Opcional.', read: text(80) },
 		{ header: 'Contacto', field: 'contact_name', help: 'Persona con quien se habla.', read: text(120) },
-		{ header: 'Teléfono', field: 'phone', help: 'Opcional.', read: text(40) },
+		{ header: 'Teléfono', field: 'phone', help: 'Opcional.', read: readPhone },
 		{ header: 'Correo', field: 'email', help: 'Opcional.', read: readEmail },
 		{ header: 'Condición de pago', field: 'payment_terms', help: 'En blanco = 30 días.', example: '30 días', read: text(60) },
 		{ header: 'Activo', field: 'is_active', help: 'sí / no. En blanco = sí.', read: readBool },
@@ -350,7 +372,7 @@ const proveedores: ListDef = {
 	key: (r) => (r.supplier_name ? `proveedor ${String(r.supplier_name).toLowerCase()}` : null),
 	sql: (r) => {
 		const cats = r.categories as string[] | null;
-		return upsert('supplier_profiles', `supplier_name = ${lit(r.supplier_name)}`, {
+		return upsert('supplier_profiles', sameName('supplier_name', r.supplier_name), {
 			supplier_name: asLit(r, 'supplier_name'),
 			rut: asLit(r, 'rut'),
 			giro: asLit(r, 'giro'),
@@ -392,7 +414,7 @@ const maquinas: ListDef = {
 		if (r.type === 'offset_printer' && r.colors === null) problem('una prensa offset sin colores: se cotizará como 1 color', 'aviso', 'Colores');
 	},
 	sql: (r) =>
-		upsert('machines', `name = ${lit(r.name)}`, {
+		upsert('machines', sameName('name', r.name), {
 			name: asLit(r, 'name'),
 			type: r.type === null ? null : `${lit(r.type)}::machine_type`,
 			brand: asLit(r, 'brand'),
@@ -423,9 +445,9 @@ const personal: ListDef = {
 		{ header: 'Credencial', field: 'badge_code', help: 'Código de la credencial o tarjeta, si tiene. No se repite.', read: text(30) },
 		{ header: 'Fecha de ingreso', field: 'hire_date', help: 'Como 15-03-2024. Es el inicio del contrato.', read: readDate },
 		{ header: 'Correo', field: 'email', help: 'Opcional.', read: readEmail },
-		{ header: 'Teléfono', field: 'phone', help: 'Opcional. Es al que llegan los mensajes de WhatsApp del taller.', read: text(40) },
+		{ header: 'Teléfono', field: 'phone', help: 'Su celular, como quieras escribirlo (+56 9 1234 5678). Con él el sistema reconoce sus reportes por WhatsApp: no lo repitas entre dos personas.', read: readPhone },
 		{ header: 'Contacto de emergencia', field: 'emergency_contact_name', help: 'Opcional.', read: text(120) },
-		{ header: 'Teléfono de emergencia', field: 'emergency_contact_phone', help: 'Opcional.', read: text(40) },
+		{ header: 'Teléfono de emergencia', field: 'emergency_contact_phone', help: 'Opcional.', read: readPhone },
 		{ header: 'Tipo de contrato', field: 'contract_type', help: `Uno de: ${Object.keys(CONTRACT_TYPES).join(', ')}. Con él se crea el contrato (desde la fecha de ingreso).`, read: (c) => readChoice(c, CONTRACT_TYPES) },
 		{ header: 'Horas semanales', field: 'base_hours_per_week', help: 'Las del contrato. En blanco = 40.', read: num({ min: 1, max: 45 }) },
 		{ header: 'Valor hora', field: 'hourly_rate', help: 'Pesos por hora trabajada. Es lo que cuesta la mano de obra de cada pasada.', example: '6.500', read: num({ min: 0 }) },
@@ -466,6 +488,14 @@ const personal: ListDef = {
 			}),
 		];
 		if (r.contract_type !== null && r.hire_date !== null) {
+			// A changed hire date must not add a second, overlapping contract.
+			out.push(
+				doBlock(
+					`IF EXISTS (SELECT 1 FROM public.employment_contracts WHERE employee_id = ${emp} AND start_date <> ${lit(r.hire_date)}::date) ` +
+						`AND NOT EXISTS (SELECT 1 FROM public.employment_contracts WHERE employee_id = ${emp} AND start_date = ${lit(r.hire_date)}::date) THEN ` +
+						`RAISE EXCEPTION '%: ya tiene un contrato con otra fecha de inicio; un cambio de fecha de ingreso se corrige en la app (Personas), no en la planilla', ${lit(r.employee_code)}; END IF;`,
+				),
+			);
 			out.push(
 				upsert('employment_contracts', `employee_id = ${emp} AND start_date = ${lit(r.hire_date)}::date`, {
 					employee_id: emp,
@@ -516,8 +546,10 @@ const troqueles: ListDef = {
 		if (r.client_rut !== null) {
 			// The client must exist by the time this runs (clientes loads first).
 			out.push(
-				`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM public.clients WHERE rut = ${lit(r.client_rut)}) THEN ` +
-					`RAISE EXCEPTION 'Troquel %: no hay un cliente con RUT %', ${lit(r.code)}, ${lit(r.client_rut)}; END IF; END $$;`,
+				doBlock(
+					`IF NOT EXISTS (SELECT 1 FROM public.clients WHERE rut = ${lit(r.client_rut)}) THEN ` +
+						`RAISE EXCEPTION 'Troquel %: no hay un cliente con RUT %', ${lit(r.code)}, ${lit(r.client_rut)}; END IF;`,
+				),
 			);
 		}
 		out.push(
