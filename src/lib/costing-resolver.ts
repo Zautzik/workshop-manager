@@ -45,6 +45,9 @@ const KEY_TO_ENGINE: Record<string, keyof CostOverrides> = {
   operador_prensa: 'press_labor_per_hour',
   operador_terminaciones: 'finish_labor_per_hour',
   overhead_general: 'overhead_pct',
+  // Nothing mapped the click price until 2026-11-30 (found in D2): digital
+  // was always valued at the engine default, whatever the catalog said.
+  impresion_digital: 'digital_click',
 };
 
 /** Legacy fallback: exact seed names (rows created before catalog_key). */
@@ -62,11 +65,22 @@ const NAME_TO_KEY: Record<string, keyof CostOverrides> = {
   'Numeración': 'numeracion_per_hour',
   'Operador de Prensa': 'press_labor_per_hour',
   'Operador de Terminaciones': 'finish_labor_per_hour',
+  'Impresión Digital': 'digital_click',
 };
 
 const OFFSET_KEY_BY_COLORS: Record<number, string> = {
   1: 'offset_1c', 2: 'offset_2c', 3: 'offset_4c', 4: 'offset_4c', 5: 'offset_4c',
 };
+/**
+ * Every catalog_key the engine reads. The price-list template (D2,
+ * src/lib/master-data) is built from this list, so a new key here shows up in
+ * the template and in the loader's «missing price» report without a second
+ * list to keep in step.
+ */
+export const ENGINE_CATALOG_KEYS: readonly string[] = [
+  ...new Set([...Object.keys(KEY_TO_ENGINE), ...Object.values(OFFSET_KEY_BY_COLORS)]),
+];
+
 const OFFSET_NAME_BY_COLORS: Record<number, string> = {
   1: 'Offset 1 Color', 2: 'Offset 2 Colores', 3: 'Offset 4 Colores',
   4: 'Offset 4 Colores', 5: 'Offset 4 Colores',

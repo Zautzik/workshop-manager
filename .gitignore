@@ -54,3 +54,6 @@ tables.json
 # Respaldos de la base. Contienen dato personal de empleados (RUT, teléfono,
 # contrato, remuneración) y el repositorio es público: nunca se versionan.
 backups/
+
+# Master data spreadsheets and their SQL (D2): personal data — never commit.
+/datos-maestros/

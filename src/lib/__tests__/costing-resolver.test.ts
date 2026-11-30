@@ -30,6 +30,16 @@ describe('resolveCostOverrides', () => {
     expect(o.offset_print_per_hour).toBe(35000);
   });
 
+  // Found in D2 (2026-11-30): nothing mapped the catalog's click price, so
+  // digital printing was always valued at the engine default ($595) and
+  // labelled «tarifa supuesta», whatever the price list said.
+  it('reads the digital click price from the catalog, by key or by legacy name', () => {
+    const byKey = [{ ...cat('Clic digital', 'impresion', 640), catalog_key: 'impresion_digital' }];
+    expect(resolveCostOverrides(byKey, SPEC).digital_click).toBe(640);
+    const byName = [cat('Impresión Digital', 'impresion', 610)];
+    expect(resolveCostOverrides(byName, SPEC).digital_click).toBe(610);
+  });
+
   it('maps finishing + cut + plate + ink by catalog name', () => {
     const o = resolveCostOverrides(CATALOG, SPEC);
     expect(o.cut_per_hour).toBe(18000);

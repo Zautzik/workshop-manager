@@ -242,6 +242,19 @@ who owns it (A3), loaded by a script that runs first with `npm run db:dry-run`:
 - Price list / cost catalog used by quotes; die (troquel) shelf.
 - Maintenance schedules and checklists per machine; part life where known.
 *Done when:* each list is signed off by its owner.
+*Status 2026-11-30:* ✅ the machinery; ⏳ the data (owners fill and sign).
+Six templates (tarifas, clientes, proveedores, máquinas, personal, troqueles)
+with an instructions sheet; `scripts/master-data.ts` checks them (errors by
+row and column, in Spanish) and writes one SQL that goes through
+`db:dry-run`. Loading twice never duplicates; a blank cell never erases.
+Runbook: [docs/datos-maestros.md](docs/datos-maestros.md). Rehearsed with
+invented data on an empty baseline DB, applied three times. Covered
+elsewhere on purpose: users (created in the app), inventory and opening
+stock (existing importer), shifts/rotations/maintenance (their screens).
+Found and fixed on the way: the catalog's digital click price was never
+read (costing always used $595, «tarifa supuesta»).
+Open: comunas go as SII codes (no name list in the app yet); the template
+lists no RUT for employees because the table has no such column.
 
 **D3 · Remove demo data (M).** The seed (QA-STRESS-TEST OTs, 218 seed OCs,
 demo labour, cloned OTs 41260–41269…) must not reach production. Since
@@ -421,7 +434,9 @@ Ordered by value to the shop.
 | 2026-11-27 | B7 hardening: reversal instead of delete, closed-OT guard, per-unit quantities | 8f1a9aa |
 | 2026-11-27 | B7 closed: both migrations on the cloud; types.ts regenerated from the cloud | 337ce66 |
 | 2026-11-30 | E2 test restore: 401 s, identical to the cloud; migration history now restored; cancelled OTs accept corrections (owner) | 56823bc |
-| 2026-11-30 | C1 dev part: baseline + apply/compare scripts, rehearsal identical to staging; restore/baseline permission hole fixed | (this commit) |
+| 2026-11-30 | C1 dev part: baseline + apply/compare scripts, rehearsal identical to staging; restore/baseline permission hole fixed | 819df8c |
+| 2026-11-30 | C1 review fixes (password handling, column permissions, transactions) | 8e13ad1 |
+| 2026-11-30 | D2 machinery: templates, checker, loader, runbook; digital click price now read from the catalog | (this commit) |
 | 2026-11-28 | PR #3: WhatsApp claim before processing; master merged (owner settled the key scheme and both bodega layers); OT cancel, rollback reversal, split lineage. Migrations `20261115120000` (recorded) and `20261128120000` (renamed from a duplicate version) on the cloud | fe6349a |
 | 2026-11-28 | README, NOTES (§15–§22), MASTERCLASS and this plan brought up to date | 6d1bcc6 |
 | 2026-11-28 | PR #4 merged (docs); all branches synced with GitHub and found merged; I12 branch cleanup raised | 51a84fb |
