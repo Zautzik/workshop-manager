@@ -48,6 +48,10 @@ $expected = 'auth\.(mfa_recovery_code|scim_)|one_time_tokens|storage\.|lifecycle
 $steps = @('roles', 'schema', 'pre', 'data', 'post')
 if (Test-Path "$dump/migrations_data.sql") { $steps += 'migrations_schema', 'migrations_data' }
 else { Write-Host '== No migration history in this dump (older than 2026-11-30): run with -Refresh to include it' -ForegroundColor Yellow }
+# Storage rules and nightly jobs live in Supabase-managed schemas the dump
+# leaves out; the baseline keeps them by hand (supabase/baseline/02_platform.sql).
+Copy-Item "$root/supabase/baseline/02_platform.sql" "$dump/platform.sql" -Force
+$steps += 'platform'
 foreach ($f in $steps) {
 	docker cp "$dump/$f.sql" "${db}:/tmp/$f.sql" | Out-Null
 	$out = docker exec -e PGPASSWORD=postgres $db psql -h 127.0.0.1 -U supabase_admin -d postgres -q -f "/tmp/$f.sql" 2>&1 | ForEach-Object { "$_" }

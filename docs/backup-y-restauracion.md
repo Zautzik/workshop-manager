@@ -91,7 +91,7 @@ Anotar acá la fecha de la última restauración probada:
 
 | Fecha del dump | Restaurado y verificado | Por |
 |---|---|---|
-| 2026-11-30 (nube, tomado en el momento) | 2026-11-30: `scripts/local-db-restore.ps1 -Refresh` en el stack local, 401 s. 17 controles (conteos y checksums de OTs, lotes/stock, líneas de costo, tablas, funciones, policies) idénticos a la nube; la app muestra el mismo costo real (OT 41118, $41.379.509). El historial de migraciones (`supabase_migrations`) no venía en el dump: ahora el script lo baja y lo carga. | E2 de plan.md |
+| 2026-11-30 (nube, tomado en el momento) | 2026-11-30: `scripts/local-db-restore.ps1 -Refresh` en el stack local, 401 s. 17 controles (conteos y checksums de OTs, lotes/stock, líneas de costo, tablas, funciones, policies) idénticos a la nube; la app muestra el mismo costo real (OT 41118, $41.379.509). El historial de migraciones (`supabase_migrations`) no venía en el dump: ahora el script lo baja y lo carga. **Corrección:** esos 17 controles no miraban permisos, y no eran iguales — 14 tablas y 42 funciones quedaban más abiertas que en la nube; arreglado (`scripts/lib/acl-reset.mjs`) y verificado objeto por objeto con `scripts/compare-db-structure.mjs`. | E2 de plan.md |
 
 ---
 

@@ -188,6 +188,25 @@ rebuild the database (they break at #20; see memory/docs S-2). Steps:
 4. From then on, new migrations go to staging first, then production.
 *Done when:* an empty production DB passes `check-anon-visibility`,
 `check-rls-drift`, and the app's health check.
+*Status 2026-11-30:* ✅ dev part (step 1 and a full rehearsal); ⏳ steps 2–3
+wait for the owner to create the production project (A1). The baseline is
+not one migration but `supabase/baseline/` (schema, exact permissions,
+platform, system config, and the 220 migrations marked applied — so
+production shares staging's history and `db push` serves both). Runbook:
+[supabase/baseline/README.md](supabase/baseline/README.md); scripts
+`build-baseline.mjs`, `apply-baseline.ps1` (refuses staging and non-empty
+DBs), `compare-db-structure.mjs`. Rehearsal on an empty second local stack:
+applied in 18 s, 3,559 objects identical to staging including permissions,
+both audits green, `/api/health` 200, 220/220 migrations paired.
+**Security finding:** a fresh Supabase DB grants every new object to
+anon/authenticated and pg_dump never revokes that — built naively, production
+(and the E2 restore) came out more open than staging on 14 tables and 42
+functions; anon could execute `calculate_monthly_payroll` (it ran, then hit a
+bug). Fixed in both the baseline and the restore (`scripts/lib/acl-reset.mjs`);
+local DB corrected. Staging itself was never affected.
+**Bug noted, not fixed:** `calculate_monthly_payroll` fails on staging with
+"column reference employee_id is ambiguous" — pre-existing; payroll is not
+in the pilot scope, so it waits (I-items).
 
 **C2 · Production Vercel project (S).** Point the production deploy at the new
 DB; keep the current one as staging (from a `staging` branch).
@@ -258,7 +277,7 @@ history (`supabase_migrations`), so a restored DB didn't know which migrations
 it had — the script now dumps and loads it (220 entries). Known, harmless: two
 empty auth tables (`custom_oauth_providers`, `saml_providers`) with newer
 cloud columns. Scratch DB was the local Docker stack, not a new Supabase
-project; repeat once against a new project when C1 creates production.
+project; repeat once against a new project when C1 creates production. **Correction (C1, same day):** the fingerprint did not check permissions, and they were NOT identical — the restore left 14 tables and 42 functions more open than the cloud. Fixed in the restore script and in the local DB; now verified item by item with `scripts/compare-db-structure.mjs`.
 
 **E3 · Recovery runbook (S).** One page: who decides, how to restore, how the
 shop works meanwhile (A6), how paper reports are loaded afterwards.
@@ -401,7 +420,8 @@ Ordered by value to the shop.
 | 2026-11-27 | B7 code: corrections to the ledger, cost analysis on the ledger (migration pending) | 478f636 |
 | 2026-11-27 | B7 hardening: reversal instead of delete, closed-OT guard, per-unit quantities | 8f1a9aa |
 | 2026-11-27 | B7 closed: both migrations on the cloud; types.ts regenerated from the cloud | 337ce66 |
-| 2026-11-30 | E2 test restore: 401 s, identical to the cloud; migration history now restored; cancelled OTs accept corrections (owner) | (this commit) |
+| 2026-11-30 | E2 test restore: 401 s, identical to the cloud; migration history now restored; cancelled OTs accept corrections (owner) | 56823bc |
+| 2026-11-30 | C1 dev part: baseline + apply/compare scripts, rehearsal identical to staging; restore/baseline permission hole fixed | (this commit) |
 | 2026-11-28 | PR #3: WhatsApp claim before processing; master merged (owner settled the key scheme and both bodega layers); OT cancel, rollback reversal, split lineage. Migrations `20261115120000` (recorded) and `20261128120000` (renamed from a duplicate version) on the cloud | fe6349a |
 | 2026-11-28 | README, NOTES (§15–§22), MASTERCLASS and this plan brought up to date | 6d1bcc6 |
 | 2026-11-28 | PR #4 merged (docs); all branches synced with GitHub and found merged; I12 branch cleanup raised | 51a84fb |

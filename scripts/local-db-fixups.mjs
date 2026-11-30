@@ -13,6 +13,7 @@
 //     File blobs are not in a dump: object rows load, the files don't.
 import fs from 'node:fs';
 import path from 'node:path';
+import { buildAclReset } from './lib/acl-reset.mjs';
 
 const dir = process.argv[2];
 if (!dir) throw new Error('usage: node scripts/local-db-fixups.mjs <dump-dir>');
@@ -49,6 +50,12 @@ if (a >= 0) {
 		);
 	}
 }
+
+// ── permissions ───────────────────────────────────────────────────────────
+// The new local database grants every object to anon/authenticated by
+// default, and the dump never revokes that: the restore came out more open
+// than the cloud (found 2026-11-30). See scripts/lib/acl-reset.mjs.
+post.push(buildAclReset(schema));
 
 fs.writeFileSync(path.join(dir, 'pre.sql'), pre.join('\n') + '\n');
 fs.writeFileSync(path.join(dir, 'post.sql'), post.join('\n') + '\n');

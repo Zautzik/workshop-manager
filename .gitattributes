@@ -1,0 +1,4 @@
+# Baseline SQL is a byte-for-byte copy of staging: some function bodies carry
+# Windows line endings inside them. Line-ending conversion would change those
+# functions, so git stores these files exactly as written.
+supabase/baseline/*.sql -text
