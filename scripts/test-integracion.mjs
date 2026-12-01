@@ -93,6 +93,8 @@ const INTEGRATION_FILES = [
 	'src/__tests__/ot-cancelada.test.ts',
 	// F7: cancel, mistaken-move rollback and split, with real paper from a lot.
 	'src/__tests__/cancelar-retroceder-partir.test.ts',
+	// The monthly payroll function runs (it failed with an ambiguous column). Read only.
+	'src/__tests__/nomina-mensual.test.ts',
 ];
 
 // --only=<file> runs one of them (npm run test:e2e).
