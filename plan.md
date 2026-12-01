@@ -249,9 +249,13 @@ anon/authenticated and pg_dump never revokes that — built naively, production
 functions; anon could execute `calculate_monthly_payroll` (it ran, then hit a
 bug). Fixed in both the baseline and the restore (`scripts/lib/acl-reset.mjs`);
 local DB corrected. Staging itself was never affected.
-**Bug noted, not fixed:** `calculate_monthly_payroll` fails on staging with
-"column reference employee_id is ambiguous" — pre-existing; payroll is not
-in the pilot scope, so it waits (I-items).
+**Bug fixed 2026-12-01 (90ffe01):** `calculate_monthly_payroll` failed with
+"column reference employee_id is ambiguous" (its output columns share names
+with its own query columns). Migration `20261201120000` adds
+`#variable_conflict use_column` to the live definition, nothing else;
+permissions unchanged. Test `src/__tests__/nomina-mensual.test.ts` (red first,
+then 4/4); October on the staging copy: 28 people, CLP, gross = sum of parts.
+Applied locally; ⏳ cloud push waits for approval.
 
 **C2 · Production Vercel project (S).** Point the production deploy at the new
 DB; keep the current one as staging (from a `staging` branch).
@@ -556,7 +560,8 @@ Ordered by value to the shop.
 | 2026-12-01 | B10: risen price reconfirmed from the Tablero by admin/supervisor, recorded; flag honoured only from them | 0425335 |
 | 2026-12-01 | B9: cancelled OTs out of active lists, refused by scan and client link, apart in Rentabilidad | 3a9f11e |
 | 2026-12-01 | F7: cancel, rollback and split with real paper, locally — no bug found | c468706 |
-| 2026-12-01 | C4 daily health cron; G3 weekly health script (first run: Planta has no shifts) | (this commit) |
+| 2026-12-01 | C4 daily health cron; G3 weekly health script (first run: Planta has no shifts) | 39090f9 |
+| 2026-12-01 | Payroll function fixed (ambiguous column); migration local, cloud pending approval | 90ffe01 |
 | 2026-11-28 | PR #3: WhatsApp claim before processing; master merged (owner settled the key scheme and both bodega layers); OT cancel, rollback reversal, split lineage. Migrations `20261115120000` (recorded) and `20261128120000` (renamed from a duplicate version) on the cloud | fe6349a |
 | 2026-11-28 | README, NOTES (§15–§22), MASTERCLASS and this plan brought up to date | 6d1bcc6 |
 | 2026-11-28 | PR #4 merged (docs); all branches synced with GitHub and found merged; I12 branch cleanup raised | 51a84fb |
