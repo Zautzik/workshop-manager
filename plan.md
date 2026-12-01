@@ -108,8 +108,10 @@ log in as each role and walk its screens; confirm a vendedor cannot see costs,
 a técnico cannot see money, hr_manager sees only its tabs.
 *Done when:* a written role × screen matrix with no unexpected access and no
 broken screen.
-*Status 2026-12-01:* ✅ dev part; ⏳ cloud migration `20261130120000` (needs
-approval), one owner decision, and the walk-through with real accounts.
+*Status 2026-12-01:* ✅ dev part; ✅ migration `20261130120000` on the cloud
+(verified: signed-in users read exactly the 14 listened tables, write none;
+anon reads none); ⏳ one owner decision and the walk-through with real
+accounts (also confirms Realtime refreshes on staging).
 Report: [docs/b4-roles.md](docs/b4-roles.md); matrix: [docs/matriz-roles.md](docs/matriz-roles.md)
 (`node scripts/role-matrix.mjs --check`); database door measured per role by
 `node scripts/check-role-access.mjs` (local, all rolled back). Found: every
@@ -342,6 +344,11 @@ list; fix blockers.
 **F3 · Multi-user and real-time (S).** Two browsers on Tablero/Planificación:
 one moves, the other updates without refresh. Not yet tested with two people.
 *Done when:* changes appear on the second screen within seconds.
+*Status 2026-12-01:* ⏳ ready, blocked by the local Docker install (an
+automatic Docker Desktop update failed halfway and it no longer starts). Set
+up: two local test accounts (supervisor, manager), a production build with the
+login on (`next start -p 3002`). Realtime needs a real login: in dev-bypass
+mode the browser listens as `anon`, which since B4 reads nothing.
 
 **F4 · WhatsApp from real phones (S).** Each operator sends start/end/merma
 messages from their own phone; the supervisor reviews and approves; costs and
@@ -459,7 +466,8 @@ Ordered by value to the shop.
 | 2026-11-30 | C1 review fixes (password handling, column permissions, transactions) | 8e13ad1 |
 | 2026-11-30 | D2 machinery: templates, checker, loader, runbook; digital click price now read from the catalog | f5e6443 |
 | 2026-11-30 | D2 review: WhatsApp now recognises phones stored with spaces (38 of 39 staff were unmatched); loader guards (case, `$`, changed hire date, phones) | 61d5003 |
-| 2026-12-01 | B4: role matrix, per-role DB probe, money hidden from technician at the API; migration closing direct browser access (local only) | (this commit) |
+| 2026-12-01 | B4: role matrix, per-role DB probe, money hidden from technician at the API; migration closing direct browser access (local only) | eab6080 |
+| 2026-12-01 | B4 migration 20261130120000 pushed to the cloud and verified; F3 set up, blocked by Docker | (this commit) |
 | 2026-11-28 | PR #3: WhatsApp claim before processing; master merged (owner settled the key scheme and both bodega layers); OT cancel, rollback reversal, split lineage. Migrations `20261115120000` (recorded) and `20261128120000` (renamed from a duplicate version) on the cloud | fe6349a |
 | 2026-11-28 | README, NOTES (§15–§22), MASTERCLASS and this plan brought up to date | 6d1bcc6 |
 | 2026-11-28 | PR #4 merged (docs); all branches synced with GitHub and found merged; I12 branch cleanup raised | 51a84fb |
