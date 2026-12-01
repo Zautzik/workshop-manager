@@ -36,7 +36,7 @@ Lo que el navegador puede hacer directo contra la base (la otra puerta) se mide 
 | `/analitica/dashboard` | admin, manager |
 | `/analitica/maquinas` | admin, manager |
 | `/analitica/nomina` | admin, manager |
-| `/analitica/rendimiento` | todos los roles |
+| `/analitica/rendimiento` | → /analitica/dashboard (admin, manager) |
 | `/analitica/rentabilidad` | admin, manager |
 | `/analitica/tendencias` | admin, manager |
 | `/calidad` | según el menú (navigation.ts) |
@@ -57,10 +57,10 @@ Lo que el navegador puede hacer directo contra la base (la otra puerta) se mide 
 | `/equipos/economia` | admin, manager, supervisor |
 | `/equipos/etiquetas` | admin, manager, supervisor |
 | `/equipos/historial` | admin, manager, supervisor |
-| `/equipos/lectura` | todos los roles |
+| `/equipos/lectura` | → /equipos (según el menú (navigation.ts)) |
 | `/equipos/lectura/[id]` | admin, manager, supervisor, technician |
 | `/equipos/lectura/[id]/contador` | admin, manager, supervisor, technician |
-| `/equipos/mantenciones` | todos los roles |
+| `/equipos/mantenciones` | → /equipos (según el menú (navigation.ts)) |
 | `/equipos/mantenciones/[id]` | admin, manager, supervisor, technician |
 | `/equipos/maquinas` | admin, manager, supervisor |
 | `/equipos/mecanica` | admin, manager, supervisor |
@@ -77,7 +77,7 @@ Lo que el navegador puede hacer directo contra la base (la otra puerta) se mide 
 | `/operaciones/hoja-produccion` | admin, supervisor, manager |
 | `/operaciones/inventario` | admin, manager, supervisor |
 | `/operaciones/kanban` | admin, supervisor, manager |
-| `/operaciones/lotes` | todos los roles |
+| `/operaciones/lotes` | → /operaciones/inventario (admin, manager, supervisor) |
 | `/operaciones/ordenes-en-proceso` | admin, supervisor, manager |
 | `/operaciones/planta` | admin, supervisor, manager |
 | `/operaciones/pre-prensa` | admin, supervisor, manager |
@@ -85,15 +85,15 @@ Lo que el navegador puede hacer directo contra la base (la otra puerta) se mide 
 | `/operaciones/whatsapp` | admin, supervisor, manager |
 | `/operaciones/whatsapp/operator` | admin, supervisor, manager, technician |
 | `/personas` | según el menú (navigation.ts) |
-| `/personas/capacitacion` | todos los roles |
-| `/personas/certificaciones` | todos los roles |
+| `/personas/capacitacion` | → /personas/talento (admin, hr_manager, supervisor) |
+| `/personas/certificaciones` | → /personas/talento (admin, hr_manager, supervisor) |
 | `/personas/consola` | admin, hr_manager, supervisor |
-| `/personas/contratos` | todos los roles |
-| `/personas/empleados` | todos los roles |
-| `/personas/habilidades` | todos los roles |
-| `/personas/incentivos` | todos los roles |
-| `/personas/licencias` | todos los roles |
-| `/personas/nomina` | todos los roles |
+| `/personas/contratos` | → /personas/consola (admin, hr_manager, supervisor) |
+| `/personas/empleados` | → /personas/consola (admin, hr_manager, supervisor) |
+| `/personas/habilidades` | → /personas/talento (admin, hr_manager, supervisor) |
+| `/personas/incentivos` | → /personas/talento (admin, hr_manager, supervisor) |
+| `/personas/licencias` | → /personas/consola (admin, hr_manager, supervisor) |
+| `/personas/nomina` | → /personas/consola (admin, hr_manager, supervisor) |
 | `/personas/talento` | admin, hr_manager, supervisor |
 | `/supervisor` | todos los roles |
 | `/supply` | todos los roles |

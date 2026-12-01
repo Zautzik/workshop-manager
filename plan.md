@@ -362,6 +362,19 @@ stock move once. Includes a maintenance "PAUTA … listo" reply.
 **F5 · Slow screens (M).** Certificaciones (~33 s), Habilidades (~31 s) and
 Mecánica (~29 s) were slow on load. Fetch per tab and page long lists.
 *Done when:* every screen opens in under 3 s on the plant's Wi-Fi.
+*Status 2026-12-01:* ✅ locally. The 29–33 s no longer reproduce: the
+screens now load per tab (likely since Fase 2, 2026-11-26), and Certificaciones
+and Habilidades are tabs of /personas/talento. Measured on a production build,
+cold cache, three runs (median): reasonable Wi-Fi (20 Mbps, 40 ms) usable in
+~0.5 s and fully loaded in 1.4–1.7 s; poor Wi-Fi (5 Mbps, 120 ms) usable in
+~1.2 s, fully loaded in 2.4–2.5 s — Talento, Mecánica, Calidad →
+Certificaciones and the Tablero. The cold load is ~1.3 MB of app code, cached
+after the first visit. Production adds ~90 ms per database query and a
+one-off ~3–4 s server wake-up after a quiet spell. To measure on the plant's
+real Wi-Fi: `node scripts/measure-screens.mjs <cuentas.json> <url> --sin-limite`.
+Found on the way: the Incentivos tab was shown to the supervisor but its API
+answered 403 — now shown only to admin/hr_manager; the role matrix listed
+redirect pages as open to all — now shows their target's roles.
 
 **F6 · Printouts (S).** Quote PDF, Hoja de Producción, OT ticket, labels/QR
 print correctly on the plant's printers.
@@ -472,7 +485,8 @@ Ordered by value to the shop.
 | 2026-11-30 | D2 review: WhatsApp now recognises phones stored with spaces (38 of 39 staff were unmatched); loader guards (case, `$`, changed hire date, phones) | 61d5003 |
 | 2026-12-01 | B4: role matrix, per-role DB probe, money hidden from technician at the API; migration closing direct browser access (local only) | eab6080 |
 | 2026-12-01 | B4 migration 20261130120000 pushed to the cloud and verified; F3 set up, blocked by Docker | ca340c7 |
-| 2026-12-01 | F3: realtime with two signed-in users — Tablero 0.6–1.2 s, Cronograma 0.25–0.9 s, no reload | (this commit) |
+| 2026-12-01 | F3: realtime with two signed-in users — Tablero 0.6–1.2 s, Cronograma 0.25–0.9 s, no reload | 6440ebf |
+| 2026-12-01 | F5: screens under 3 s on poor Wi-Fi (cold, median); Incentivos tab only for who can read it; matrix resolves redirects | (this commit) |
 | 2026-11-28 | PR #3: WhatsApp claim before processing; master merged (owner settled the key scheme and both bodega layers); OT cancel, rollback reversal, split lineage. Migrations `20261115120000` (recorded) and `20261128120000` (renamed from a duplicate version) on the cloud | fe6349a |
 | 2026-11-28 | README, NOTES (§15–§22), MASTERCLASS and this plan brought up to date | 6d1bcc6 |
 | 2026-11-28 | PR #4 merged (docs); all branches synced with GitHub and found merged; I12 branch cleanup raised | 51a84fb |

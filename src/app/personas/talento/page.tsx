@@ -19,6 +19,7 @@ import { CertificacionesContent } from '@/components/hr/CertificacionesContent';
 import { IncentivosContent } from '@/components/hr/IncentivosContent';
 import { useTabFromUrl } from '@/hooks/use-tab-from-url';
 import { PageShell } from '@/components/layout/PageShell';
+import { useAuth } from '@/contexts/AuthContext';
 
 // Both are heavy trees; keep them out of the initial bundle.
 const CraftSkillTree = dynamic(() => import('@/components/hr/CraftSkillTree'));
@@ -41,8 +42,18 @@ const loading = (
 // necesita un `<Suspense>` por encima.
 const TABS = ['habilidades', 'capacitacion', 'certificaciones', 'incentivos'] as const;
 
+/**
+ * Incentivos es plata: la API (`/api/incentives`) es sólo admin y hr_manager.
+ * El supervisor entra a esta pantalla, veía la pestaña y le respondía 403
+ * (F5, 2026-12-01). Se muestra sólo a quien la puede leer.
+ */
+const INCENTIVE_ROLES = ['admin', 'hr_manager'];
+
 function TalentoTabs() {
-  const initial = useTabFromUrl(TABS, 'habilidades');
+  const { role } = useAuth();
+  const canSeeIncentives = !!role && INCENTIVE_ROLES.includes(role);
+  const tabs = canSeeIncentives ? TABS : TABS.filter((t) => t !== 'incentivos');
+  const initial = useTabFromUrl(tabs, 'habilidades');
   return (
         <Tabs defaultValue={initial} className="w-full">
           <TabsList>
@@ -55,9 +66,11 @@ function TalentoTabs() {
             <TabsTrigger value="certificaciones" className="gap-1.5">
               <Award className="h-4 w-4" /> Certificaciones
             </TabsTrigger>
-            <TabsTrigger value="incentivos" className="gap-1.5">
-              <Gift className="h-4 w-4" /> Incentivos
-            </TabsTrigger>
+            {canSeeIncentives && (
+              <TabsTrigger value="incentivos" className="gap-1.5">
+                <Gift className="h-4 w-4" /> Incentivos
+              </TabsTrigger>
+            )}
           </TabsList>
 
           <TabsContent value="habilidades" className="mt-4">
@@ -83,11 +96,13 @@ function TalentoTabs() {
             </Suspense>
           </TabsContent>
 
-          <TabsContent value="incentivos" className="mt-4">
-            <Suspense fallback={loading}>
-              <IncentivosContent />
-            </Suspense>
-          </TabsContent>
+          {canSeeIncentives && (
+            <TabsContent value="incentivos" className="mt-4">
+              <Suspense fallback={loading}>
+                <IncentivosContent />
+              </Suspense>
+            </TabsContent>
+          )}
         </Tabs>
   );
 }

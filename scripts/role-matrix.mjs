@@ -103,7 +103,15 @@ for (const f of walk(path.join(root, 'src/app'), 'page.tsx')) {
 	const src = fs.readFileSync(f, 'utf8');
 	const route = '/' + path.relative(path.join(root, 'src/app'), path.dirname(f)).replace(/\\/g, '/').replace(/^\.$/, '');
 	const m = /allowedRoles=\{([^}]*)\}/.exec(src);
-	screens.push({ route: route === '/' ? '/' : route, roles: m ? rolesOf(m[1], src) : [ALL] });
+	// A page that only redirects is not a screen: it has its target's roles
+	// (/personas/certificaciones → /personas/talento was listed as open to all).
+	const redirect = /\bredirect\(\s*['"`]([^'"`?]+)/.exec(src);
+	screens.push({ route: route === '/' ? '/' : route, roles: m ? rolesOf(m[1], src) : [ALL], redirect: !m && redirect ? redirect[1] : null });
+}
+for (const s of screens) {
+	if (!s.redirect) continue;
+	const target = screens.find((t) => t.route === s.redirect);
+	s.roles = [`→ ${s.redirect}${target ? ` (${target.roles.join(', ')})` : ''}`];
 }
 screens.sort((a, b) => a.route.localeCompare(b.route));
 
