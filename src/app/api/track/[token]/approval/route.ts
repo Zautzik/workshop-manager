@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { supabaseAdmin } from '@/integrations/supabase/server';
+import { cancelledRefusal } from '@/lib/ot-cancelled';
 import { buildRateLimitActor, enforceRouteRateLimit } from '@/lib/api-rate-limit';
 import { approvalState, nextRound, validateApproval, type ApprovalRow } from '@/lib/approval';
 import { PORTAL_ACTOR } from '@/lib/ot-approval-origin';
@@ -88,6 +89,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
 
   if (otErr || !ot) {
     return NextResponse.json({ error: 'Pedido no encontrado' }, { status: 404 });
+  }
+
+  // La aprobación se registra antes de mover la OT: una cancelada recibía la
+  // fila de aprobación aunque moveOT después la negara (B9).
+  if (await cancelledRefusal(supabaseAdmin, (ot as { id: string }).id)) {
+    return NextResponse.json({ error: 'Este pedido fue cancelado: ya no hay una prueba que aprobar.' }, { status: 409 });
   }
 
   if ((ot as any).status !== 'visto_bueno') {

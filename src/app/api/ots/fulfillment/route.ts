@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isAuthError, requireAuth } from '@/lib/api-middleware';
 import { supabaseAdmin } from '@/integrations/supabase/server';
+import { cancelledOtIds, withoutCancelled } from '@/lib/ot-cancelled';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,5 +29,7 @@ export async function GET(req: NextRequest) {
 
   const { data, error } = await query;
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ data: data ?? [] });
+  // La vista no sabe de cancelaciones: se sacan acá (B9).
+  const canceladas = await cancelledOtIds(supabaseAdmin);
+  return NextResponse.json({ data: withoutCancelled((data ?? []) as unknown as Record<string, unknown>[], canceladas) });
 }

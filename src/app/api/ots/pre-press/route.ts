@@ -39,6 +39,8 @@ export async function GET(_req: NextRequest) {
 			'die_source, die_code, die_id, cliche_code, relieve_matrix_code, lamination_type',
 		)
 		.eq('status', 'pre_press')
+		// Una OT cancelada conserva su estado: sin esto seguía apareciendo (B9).
+		.is('cancelled_at', null)
 		.order('deadline', { ascending: true, nullsFirst: false })
 		// Tope explícito: cada otra lista paginada de este repo lo tiene (ver
 		// PageSchema en ots/route.ts, max 200) precisamente para no repetir el

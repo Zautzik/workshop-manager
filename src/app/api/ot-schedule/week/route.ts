@@ -68,7 +68,7 @@ export async function GET(req: NextRequest) {
         ot:ots(
           id, ot_number, client_name, product_name, description,
           quantity, color_front, color_back,
-          status, deadline, proceso_actual,
+          status, deadline, proceso_actual, cancelled_at,
           flag_ord, flag_pro, flag_vbp, flag_plan, flag_paper_arrived
         ),
         machine:machines(id, name, type, status)
@@ -87,6 +87,8 @@ export async function GET(req: NextRequest) {
         machine:machines!assigned_machine_id(id, name, type)
       `)
       .in('status', ACTIVE_OT_STATUSES as any)
+      // Una OT cancelada conserva su estado: sin esto seguía en la semana (B9).
+      .is('cancelled_at', null)
       .order('priority', { ascending: false })
       .order('created_at', { ascending: false }),
   ]);
@@ -117,7 +119,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Failed to fetch snapshot metadata' }, { status: 500 });
   }
 
-  const slots = slotsRes.data ?? [];
+  // Cancelar no borra los bloques de la agenda: se esconden acá (B9).
+  const slots = (slotsRes.data ?? []).filter((s: { ot?: { cancelled_at?: string | null } | null }) => !s.ot?.cancelled_at);
   const machines = machinesRes.data ?? [];
   const activeOTs = otsRes.data ?? [];
 

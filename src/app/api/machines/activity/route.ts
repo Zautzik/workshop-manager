@@ -38,7 +38,7 @@ export async function GET(_req: NextRequest) {
   try {
     const [machinesRes, otsRes, passesRes] = await Promise.all([
       supabaseAdmin.from('machines').select('id, name, type, status, is_active'),
-      supabaseAdmin.from('ots').select('id, assigned_machine_id, status').in('status', [...PRODUCTION_STATUSES] as any),
+      supabaseAdmin.from('ots').select('id, assigned_machine_id, status').in('status', [...PRODUCTION_STATUSES] as any).is('cancelled_at', null),
       fetchAll<Pass>((desde, hasta) =>
         supabaseAdmin
           .from('ot_stage_reports')

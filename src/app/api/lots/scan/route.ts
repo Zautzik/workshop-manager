@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { isAuthError, requireAuth } from '@/lib/api-middleware';
 import { supabaseAdmin } from '@/integrations/supabase/server';
+import { cancelledRefusal } from '@/lib/ot-cancelled';
 import { decodeLotQR } from '@/lib/traceability';
 
 export const dynamic = 'force-dynamic';
@@ -54,6 +55,11 @@ export async function POST(req: NextRequest) {
   if (!leido.ok || !leido.lotId) {
     return NextResponse.json({ error: leido.problem, code: 'QR_ILEGIBLE' }, { status: 422 });
   }
+
+  // Escanear no pasa por moveOT (que ya niega una OT cancelada): sin esto el
+  // papel salía del lote hacia una OT que ya no se trabaja (B9).
+  const cancelada = await cancelledRefusal(supabaseAdmin, d.ot_id);
+  if (cancelada) return NextResponse.json({ error: cancelada, code: 'OT_CANCELADA' }, { status: 409 });
 
   const { data, error } = await supabaseAdmin.rpc('consumir_lote', {
     p_lot_id: leido.lotId,

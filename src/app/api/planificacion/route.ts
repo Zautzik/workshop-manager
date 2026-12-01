@@ -240,7 +240,7 @@ export async function GET() {
 		// eligen campos antes de responder.
 		const [otsRes, machinesRes, reportsRes] = await Promise.all([
 			fetchAll<any>((desde, hasta) =>
-				supabaseAdmin.from('ots').select('*').neq('status', 'completed').order('id').range(desde, hasta) as any,
+				supabaseAdmin.from('ots').select('*').neq('status', 'completed').is('cancelled_at', null).order('id').range(desde, hasta) as any,
 			),
 			supabaseAdmin.from('machines').select('*').eq('is_active', true).order('name'),
 			fetchAll<StageReportRow & { ajuste_minutes?: number | null; created_at: string }>((desde, hasta) =>

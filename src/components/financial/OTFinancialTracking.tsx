@@ -290,7 +290,17 @@ export const OTFinancialTracking = () => {
                 {paged.map(({ row: r, v }) => {
                   return (
                     <tr key={r.ot_id} className="border-b hover:bg-muted/50">
-                      <td className="py-2 px-3 font-medium">{r.ot_number}</td>
+                      <td className="py-2 px-3 font-medium">
+                        {r.ot_number}
+                        {r.cancelled && (
+                          <span
+                            className="ml-2 rounded border border-border px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground"
+                            title={`Cancelada${r.cancel_reason ? `: ${r.cancel_reason}` : ''}. Ingreso $0; el costo es lo que costó cancelarla.`}
+                          >
+                            Cancelada
+                          </span>
+                        )}
+                      </td>
                       <td className="py-2 px-3 text-muted-foreground">{r.client_name}</td>
                       <td className="py-2 px-3 text-right tabular-nums text-muted-foreground">{formatCLP(r.material_actual)}</td>
                       <td className="py-2 px-3 text-right tabular-nums text-muted-foreground">{formatCLP(r.labor_actual)}</td>

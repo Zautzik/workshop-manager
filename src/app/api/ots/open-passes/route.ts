@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { isAuthError, requireAuth } from '@/lib/api-middleware';
 import { supabaseAdmin } from '@/integrations/supabase/server';
 import { fetchAll } from '@/lib/fetch-all';
+import { cancelledOtIds } from '@/lib/ot-cancelled';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,8 +43,11 @@ export async function GET(_req: NextRequest) {
 	// Una etapa aparece UNA vez por OT aunque tenga dos pasadas abiertas: un
 	// avance parcial deja dos pasadas por el mismo troquel, y lo accionable es
 	// «cerrá el troquelado», no cuántas veces se pasó por él.
+	// Una pasada abierta de una OT cancelada ya no se cierra: no se lista (B9).
+	const canceladas = await cancelledOtIds(supabaseAdmin);
 	const porOT: Record<string, string[]> = {};
 	for (const r of rows) {
+		if (canceladas.has(r.ot_id)) continue;
 		const etapas = (porOT[r.ot_id] ??= []);
 		if (!etapas.includes(r.workflow_step)) etapas.push(r.workflow_step);
 	}

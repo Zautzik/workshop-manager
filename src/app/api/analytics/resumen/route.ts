@@ -62,6 +62,8 @@ export async function GET(req: NextRequest) {
 			supabaseAdmin
 				.from('ots')
 				.select('id, ot_number, client_name, status, total_price, deadline, created_at, completed_at')
+				// Una OT cancelada conserva su estado: sin esto seguía apareciendo (B9).
+				.is('cancelled_at', null)
 				.order('created_at', { ascending: true })
 				.range(a, b) as any,
 		);

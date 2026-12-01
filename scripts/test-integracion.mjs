@@ -89,6 +89,8 @@ const INTEGRATION_FILES = [
 	'src/__tests__/dinero-por-rol.test.ts',
 	// B10 (and B8): a risen price is reconfirmed by admin/supervisor, recorded.
 	'src/__tests__/reconfirmar-precio.test.ts',
+	// B9: a cancelled OT is in no active list; Rentabilidad shows it apart.
+	'src/__tests__/ot-cancelada.test.ts',
 ];
 
 // --only=<file> runs one of them (npm run test:e2e).

@@ -90,6 +90,9 @@ export interface OtCostSummaryRow {
   /** Cuándo nació la OT — para filtrar por período sin depender de useOTs(),
    *  que trae como mucho 200 filas. */
   created_at: string | null;
+  /** Cancelada: su ingreso cuenta $0 y su costo es lo que costó cancelarla (B9). */
+  cancelled?: boolean;
+  cancel_reason?: string | null;
 }
 
 export interface OtCostTotals {

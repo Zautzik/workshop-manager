@@ -26,7 +26,7 @@ export async function GET() {
   const scope = keys.some((k) => k === 'late' || k === 'signoff') ? await resolveSalesScope(auth) : null;
 
   const ots = () => {
-    let q = supabaseAdmin.from('ots').select('id, ot_number, client_name, deadline', { count: 'exact' });
+    let q = supabaseAdmin.from('ots').select('id, ot_number, client_name, deadline', { count: 'exact' }).is('cancelled_at', null);
     if (scope && !scope.all) q = q.eq('salesman_id', scopeFilterId(scope));
     return q;
   };

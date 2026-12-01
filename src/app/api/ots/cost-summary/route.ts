@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
     .from('ots')
     // `clients(name)` trae el nombre según la FK: si difiere del texto que
     // escribió el vendedor, la OT no se le atribuye a ningún cliente.
-    .select('id, ot_number, client_name, client_id, total_price, created_at, status, clients ( name )');
+    .select('id, ot_number, client_name, client_id, total_price, created_at, status, cancelled_at, cancel_reason, clients ( name )');
   if (otId) otsQuery = otsQuery.eq('id', otId);
   if (from) otsQuery = otsQuery.gte('created_at', from);
   if (to) otsQuery = otsQuery.lte('created_at', to);
@@ -55,13 +55,21 @@ export async function GET(req: NextRequest) {
     : { data: [] as DbCostAggregate[], error: null };
   if (aggError) return NextResponse.json({ error: aggError.message }, { status: 500 });
 
+  // Una OT cancelada no ganó su precio, pero lo que ya gastó es real: entra
+  // con ingreso $0 y su costo, marcada aparte. Antes sumaba su precio entero
+  // como si se hubiera vendido (B9, 2026-12-01).
+  const cancelledById = new Map(
+    (ots ?? [])
+      .filter((o) => (o as { cancelled_at?: string | null }).cancelled_at)
+      .map((o) => [o.id, (o as { cancel_reason?: string | null }).cancel_reason ?? null]),
+  );
   const revenues: OTRevenue[] = (ots ?? []).map((o) => ({
     ot_id: o.id,
     ot_number: o.ot_number,
     client_name: o.client_name,
     client_id: o.client_id,
     client_name_fk: (o.clients as { name: string } | null)?.name ?? null,
-    revenue: o.total_price,
+    revenue: cancelledById.has(o.id) ? 0 : o.total_price,
   }));
 
   // La agregación no carga fecha (es puro costo/margen); se guarda aparte
@@ -89,6 +97,8 @@ export async function GET(req: NextRequest) {
       provenance: r.provenance,
       unreliable: r.unreliable,
       created_at: createdAtByOt.get(r.ot_id) ?? null,
+      cancelled: cancelledById.has(r.ot_id),
+      cancel_reason: cancelledById.get(r.ot_id) ?? null,
     })),
     totals: aggregateRollup(rows),
     // La pregunta por la que existe este módulo: ¿qué cliente deja plata?

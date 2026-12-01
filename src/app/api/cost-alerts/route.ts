@@ -56,7 +56,9 @@ export async function GET(_req: NextRequest) {
 
   const { data: ots, error: otsError } = await supabaseAdmin
     .from('ots')
-    .select('id, ot_number, client_name, total_price');
+    .select('id, ot_number, client_name, total_price')
+    // Una OT cancelada conserva su estado: sin esto seguía apareciendo (B9).
+    .is('cancelled_at', null);
   if (otsError) return NextResponse.json({ error: otsError.message }, { status: 500 });
 
   // Paginado: las mismas 4.256 líneas que truncaban la pantalla de Rentabilidad.
