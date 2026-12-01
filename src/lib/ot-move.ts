@@ -238,7 +238,12 @@ export async function moveOT(input: MoveInput): Promise<MoveResult> {
 		quotedPrice: (cotizacion as { data: { total_price?: number } | null })?.data?.total_price ?? null,
 		firmPrice: o.total_price ?? null,
 		repriceApproved: Boolean(input.metadata?.reprice_approved),
-		hasApprovedApproval: ((approvalResult.data ?? []) as LineageApproval[]).some((a) => approvalOpensGate(toStatus, a, otId)),
+		// Las dos aprobaciones por separado: un salto largo puede cruzar las dos
+		// compuertas a la vez (B8), y cada una se abre con la suya — el visto
+		// bueno del cliente vale para el linaje; la calidad es propia y nunca la
+		// del portal (`approvalOpensGate`).
+		hasClientApproval: ((approvalResult.data ?? []) as LineageApproval[]).some((a) => approvalOpensGate('paper_purchase', a, otId)),
+		hasQualityApproval: ((approvalResult.data ?? []) as LineageApproval[]).some((a) => approvalOpensGate('ready_for_delivery', a, otId)),
 		hasAnyRealCosts: (costsResult.count ?? 0) > 0,
 		rollback,
 		// `?? undefined` y no `?? []`: sin dato, la compuerta no corre — una lista

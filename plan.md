@@ -166,6 +166,14 @@ rule in AGENTS.md).
 `in_storage` with no approval get `APPROVAL_REQUIRED`, the same jump with a
 risen price gets `REPRICE_REQUIRED`, and the Tablero still lets an approved
 OT through.
+*Status 2026-12-01:* ✅ Wider than written: EVERY gate looked at the exact
+destination, so a long jump skipped the client approval, the price
+reconfirmation, the requirements (in_storage) and the quality review
+(ready_for_delivery). Each now runs for any forward move that crosses it, and
+the two approvals are judged separately (`hasClientApproval`,
+`hasQualityApproval`). One old test had locked the bug in (pre_press →
+in_storage with a complete spec passed with no approval); corrected. Failing
+tests first: 6 red, then 60/60; end-to-end 9/9.
 
 **B9 · Cancelled OTs still show outside the Tablero (M).** Only the
 `/api/ots` lists hide them (`cancelled_at` is read in 3 places; 52 files in
@@ -499,7 +507,8 @@ Ordered by value to the shop.
 | 2026-12-01 | B4 migration 20261130120000 pushed to the cloud and verified; F3 set up, blocked by Docker | ca340c7 |
 | 2026-12-01 | F3: realtime with two signed-in users — Tablero 0.6–1.2 s, Cronograma 0.25–0.9 s, no reload | 6440ebf |
 | 2026-12-01 | F5: screens under 3 s on poor Wi-Fi (cold, median); Incentivos tab only for who can read it; matrix resolves redirects | 52a74e8 |
-| 2026-12-01 | H1: role guides doc with screenshots and WhatsApp card; Escanear phone layout and role labels fixed | (this commit) |
+| 2026-12-01 | H1: role guides doc with screenshots and WhatsApp card; Escanear phone layout and role labels fixed | 1d08a1f |
+| 2026-12-01 | B8: no forward jump skips a gate (approval, price, requirements, quality) | (this commit) |
 | 2026-11-28 | PR #3: WhatsApp claim before processing; master merged (owner settled the key scheme and both bodega layers); OT cancel, rollback reversal, split lineage. Migrations `20261115120000` (recorded) and `20261128120000` (renamed from a duplicate version) on the cloud | fe6349a |
 | 2026-11-28 | README, NOTES (§15–§22), MASTERCLASS and this plan brought up to date | 6d1bcc6 |
 | 2026-11-28 | PR #4 merged (docs); all branches synced with GitHub and found merged; I12 branch cleanup raised | 51a84fb |

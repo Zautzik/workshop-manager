@@ -291,8 +291,12 @@ describe('no se sale de Pre-Prensa con la ficha a medias', () => {
 		expect(v.code).toBe('SPEC_INCOMPLETE');
 	});
 
-	it('el mismo salto largo pasa con la ficha completa', () => {
-		expect(validateTransition({ ...base, toStatus: 'in_storage', spec: PRODUCIBLE }).ok).toBe(true);
+	it('el mismo salto largo, con la ficha completa, todavía necesita el visto bueno del cliente', () => {
+		// Esta prueba afirmaba que pasaba sin más: era el agujero B8 (la ficha
+		// completa abría la compuerta 1 y la 1b nunca miraba un salto largo).
+		const sinVB = validateTransition({ ...base, toStatus: 'in_storage', spec: PRODUCIBLE });
+		expect(sinVB.code).toBe('APPROVAL_REQUIRED');
+		expect(validateTransition({ ...base, toStatus: 'in_storage', spec: PRODUCIBLE, hasClientApproval: true }).ok).toBe(true);
 	});
 
 	it('no vigila salidas de otro estado que no sea pre_press', () => {
@@ -332,6 +336,64 @@ describe('no se compra papel sin visto bueno de verdad', () => {
 			fromStatus: 'offset_printing', toStatus: 'paper_purchase', role: 'admin',
 			hasApprovedApproval: false, hasAnyRealCosts: false, rollback: true,
 		});
+		expect(v.ok).toBe(true);
+	});
+});
+
+/**
+ * B8 (plan.md): el avance sólo-hacia-adelante deja saltar varias etapas de una
+ * vez, y cada compuerta miraba el destino EXACTO. Un salto que pasa POR ENCIMA
+ * de una compuerta la esquivaba: papel comprado sin visto bueno, producción sin
+ * los requisitos, despacho sin la revisión de calidad. Cada compuerta tiene que
+ * correr para todo avance que la cruce.
+ */
+describe('un salto largo no esquiva ninguna compuerta (B8)', () => {
+	const base = { role: 'admin' as const, hasAnyRealCosts: true };
+
+	it('visto_bueno → in_storage sin visto bueno del cliente: no', () => {
+		const v = validateTransition({ ...base, fromStatus: 'visto_bueno', toStatus: 'in_storage', hasApprovedApproval: false });
+		expect(v.code).toBe('APPROVAL_REQUIRED');
+	});
+
+	it('desde visto_bueno directo a producción tampoco', () => {
+		const v = validateTransition({ ...base, fromStatus: 'visto_bueno', toStatus: 'offset_printing', hasClientApproval: false, hasQualityApproval: true });
+		expect(v.code).toBe('APPROVAL_REQUIRED');
+	});
+
+	it('el precio que subió también frena un salto por encima de la compra de papel', () => {
+		const v = validateTransition({
+			...base, fromStatus: 'visto_bueno', toStatus: 'guillotine_first_cut',
+			hasClientApproval: true, quotedPrice: 976_811, firmPrice: 1_426_613,
+		});
+		expect(v.code).toBe('REPRICE_REQUIRED');
+	});
+
+	it('los requisitos pendientes frenan un salto por encima de bodega', () => {
+		const v = validateTransition({
+			...base, fromStatus: 'paper_purchase', toStatus: 'offset_printing', hasClientApproval: true,
+			requirements: [{ description: 'Pantone 485 C', status: 'pendiente' }],
+		});
+		expect(v.code).toBe('REQUISITOS_PENDIENTES');
+	});
+
+	it('la revisión de calidad frena un salto directo a despacho o a completada', () => {
+		for (const toStatus of ['in_delivery', 'completed'] as const) {
+			const v = validateTransition({ ...base, fromStatus: 'workshop_revision', toStatus, hasQualityApproval: false, hasClientApproval: true });
+			expect(v.code, toStatus).toBe('APPROVAL_REQUIRED');
+		}
+	});
+
+	it('las dos aprobaciones se juzgan por separado: la del cliente no reemplaza la de calidad', () => {
+		const v = validateTransition({ ...base, fromStatus: 'visto_bueno', toStatus: 'ready_for_delivery', hasClientApproval: true, hasQualityApproval: false });
+		expect(v.code).toBe('APPROVAL_REQUIRED');
+		expect(v.message).toMatch(/calidad/);
+		const ok = validateTransition({ ...base, fromStatus: 'visto_bueno', toStatus: 'ready_for_delivery', hasClientApproval: true, hasQualityApproval: true });
+		expect(ok.ok).toBe(true);
+	});
+
+	it('un avance que ya está pasado la compuerta no la vuelve a pedir', () => {
+		// Desde in_storage, la compra de papel ya quedó atrás.
+		const v = validateTransition({ ...base, fromStatus: 'in_storage', toStatus: 'offset_printing', hasClientApproval: false });
 		expect(v.ok).toBe(true);
 	});
 });

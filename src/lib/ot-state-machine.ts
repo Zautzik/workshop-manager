@@ -75,7 +75,16 @@ export interface TransitionValidationInput {
   fromStatus: OTWorkflowStatus;
   toStatus: OTWorkflowStatus;
   role: AppRole;
-  hasApprovedApproval: boolean;
+  /**
+   * Hay una aprobación para el destino. Un solo dato no alcanza para un salto
+   * que cruza las dos compuertas de aprobación (B8): quien pueda, pasa los dos
+   * de abajo; si faltan, se usa éste para ambas, como antes.
+   */
+  hasApprovedApproval?: boolean;
+  /** El cliente aprobó la prueba (visto bueno): abre la compra de papel. */
+  hasClientApproval?: boolean;
+  /** La revisión de calidad de la imprenta (no la del portal): abre el despacho. */
+  hasQualityApproval?: boolean;
   hasAnyRealCosts: boolean;
   rollback?: boolean;
   /**
@@ -194,8 +203,23 @@ export function naturalNextStatuses(current: OTWorkflowStatus): OTWorkflowStatus
   return [next];
 }
 
+/**
+ * Un avance cruza una compuerta si sale de antes de ella y llega a ella o más
+ * allá. Las compuertas miraban el destino exacto y un salto largo las
+ * esquivaba todas (B8, 2026-12-01): visto_bueno → in_storage compraba papel sin
+ * visto bueno; workshop_revision → completed despachaba sin revisión de calidad.
+ */
+function crosses(from: OTWorkflowStatus, to: OTWorkflowStatus, gate: OTWorkflowStatus): boolean {
+  const f = STATUS_ORDER.indexOf(from);
+  const t = STATUS_ORDER.indexOf(to);
+  const g = STATUS_ORDER.indexOf(gate);
+  return f < g && t >= g;
+}
+
 export function validateTransition(input: TransitionValidationInput): TransitionValidationResult {
-  const { fromStatus, toStatus, role, hasApprovedApproval, hasAnyRealCosts, rollback } = input;
+  const { fromStatus, toStatus, role, hasAnyRealCosts, rollback } = input;
+  const clientApproved = input.hasClientApproval ?? input.hasApprovedApproval ?? false;
+  const qualityApproved = input.hasQualityApproval ?? input.hasApprovedApproval ?? false;
 
   // Rollback: only admin/supervisor can move backwards; skip forward-only and cost/approval guards
   if (rollback) {
@@ -274,7 +298,7 @@ export function validateTransition(input: TransitionValidationInput): Transition
   // Un rollback no pasa por acá (retorna antes, arriba): reponer papel tras
   // una merma no es pedirle al cliente que apruebe de nuevo un trabajo que ya
   // aprobó una vez.
-  if (toStatus === 'paper_purchase' && !hasApprovedApproval) {
+  if (crosses(fromStatus, toStatus, 'paper_purchase') && !clientApproved) {
     return {
       ok: false,
       code: 'APPROVAL_REQUIRED',
@@ -290,7 +314,7 @@ export function validateTransition(input: TransitionValidationInput): Transition
   // Pre-Prensa descubrió que cuesta bastante más de lo cotizado, el cliente
   // firmó una prueba con un precio que ya no es. No se bloquea para siempre:
   // se pide que alguien lo reconfirme.
-  if (toStatus === 'paper_purchase' && input.quotedPrice != null && input.firmPrice != null) {
+  if (crosses(fromStatus, toStatus, 'paper_purchase') && input.quotedPrice != null && input.firmPrice != null) {
     const drift = quoteDrift({ quoted: input.quotedPrice, firm: input.firmPrice });
     if (drift.direction === 'sube' && !input.repriceApproved) {
       return {
@@ -313,7 +337,7 @@ export function validateTransition(input: TransitionValidationInput): Transition
   // No bloquea por falta de carga: si nadie cargó los requisitos, no se puede
   // afirmar que falte algo. Frenar por «no se sabe» enseñaría a cargar una
   // lista vacía para poder avanzar, que es peor que no tener la compuerta.
-  if (toStatus === 'in_storage' && input.requirements) {
+  if (crosses(fromStatus, toStatus, 'in_storage') && input.requirements) {
     const faltan = input.requirements.filter((r) => r.status !== 'resuelto' && r.status !== 'no_aplica');
     if (faltan.length > 0) {
       return {
@@ -335,7 +359,7 @@ export function validateTransition(input: TransitionValidationInput): Transition
   // justamente una OT que YA tiene el visto bueno del cliente y a la que le
   // falta la revisión interna — y un "se requiere una aprobación" a secas
   // manda al operador a buscar algo que cree que ya hizo.
-  if (toStatus === 'ready_for_delivery' && !hasApprovedApproval) {
+  if (crosses(fromStatus, toStatus, 'ready_for_delivery') && !qualityApproved) {
     return {
       ok: false,
       code: 'APPROVAL_REQUIRED',
