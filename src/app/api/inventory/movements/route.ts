@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth, isAuthError } from '@/lib/api-middleware';
+import { forRole } from '@/lib/money-visibility';
 import { supabaseAdmin } from '@/integrations/supabase/server';
 import { fetchAll } from '@/lib/fetch-all';
 
@@ -42,7 +43,7 @@ export async function GET(_req: NextRequest) {
 				.range(from, to),
 		);
 
-		return NextResponse.json({ data: rows, total: rows.length, truncated, pages });
+		return NextResponse.json({ data: forRole(auth.role, rows), total: rows.length, truncated, pages });
 	} catch (error) {
 		// `fetchAll` propaga el error entero en vez de devolver páginas parciales.
 		return NextResponse.json(

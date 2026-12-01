@@ -19,7 +19,9 @@ async function fetchAll() {
 // GET /api/cost-catalog — the shared cost catalog. Lazily seeds from the
 // canonical TS defaults on first read (empty table).
 export async function GET(_req: NextRequest) {
-  const auth = await requireAuth();
+  // El catálogo entero es dinero: lo ven quienes cotizan y costean, no el
+  // técnico ni RR.HH. (B4, 2026-11-30).
+  const auth = await requireAuth(['admin', 'manager', 'supervisor', 'vendedor']);
   if (isAuthError(auth)) return auth;
 
   let { data, error } = await fetchAll();

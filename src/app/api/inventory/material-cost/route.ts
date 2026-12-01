@@ -7,7 +7,9 @@ export const dynamic = 'force-dynamic';
 // GET /api/inventory/material-cost — per-SKU catalog estimate vs purchase-weighted
 // real cost (material_cost_v). Materials with real lots first.
 export async function GET(_req: NextRequest) {
-  const auth = await requireAuth();
+  // Costo ponderado del material: lo usan el cotizador y Analítica, no el
+  // técnico ni RR.HH. (B4, 2026-11-30).
+  const auth = await requireAuth(['admin', 'manager', 'supervisor', 'vendedor']);
   if (isAuthError(auth)) return auth;
 
   const { data, error } = await supabaseAdmin

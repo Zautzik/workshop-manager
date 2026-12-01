@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { revalidateTag } from 'next/cache';
 import { requireAuth, isAuthError } from '@/lib/api-middleware';
+import { forRole } from '@/lib/money-visibility';
 import { supabaseAdmin } from '@/integrations/supabase/server';
 import { MACHINE_STATUS_VALUES } from '@/types/machine-status';
 import { MACHINE_TYPE_VALUES } from '@/types/machine-type';
@@ -68,7 +69,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
 			return NextResponse.json({ error: 'Machine not found' }, { status: 404 });
 		}
 
-		return NextResponse.json(data);
+		// Energía, mantención y depreciación son dinero: el técnico no los ve (B4).
+		return NextResponse.json(forRole(auth.role, data));
 	} catch (error) {
 		console.error('Error fetching machine:', error);
 		return NextResponse.json({ error: 'Failed to fetch machine' }, { status: 500 });

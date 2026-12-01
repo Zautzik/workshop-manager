@@ -29,7 +29,9 @@ const CostModelSchema = z.object({
 
 /** GET — the active cost model (most recent if several are flagged active). */
 export async function GET() {
-  const auth = await requireAuth();
+  // Multiplicadores y bandas de valor hora: sólo Planta (admin, supervisor,
+  // gerencia) los usa (B4, 2026-11-30).
+  const auth = await requireAuth(['admin', 'manager', 'supervisor']);
   if (isAuthError(auth)) return auth;
 
   const { data, error } = await supabaseAdmin

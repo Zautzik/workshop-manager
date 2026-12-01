@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { units } from '@/lib/limits';
 import { requireAuth, isAuthError } from '@/lib/api-middleware';
+import { forRole } from '@/lib/money-visibility';
 import { supabaseAdmin } from '@/integrations/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -87,7 +88,7 @@ export async function GET(req: NextRequest) {
   const { data, error } = await consulta;
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  return NextResponse.json({ data: data ?? [] });
+  return NextResponse.json({ data: forRole(auth.role, data ?? []) });
 }
 
 export async function POST(req: NextRequest) {

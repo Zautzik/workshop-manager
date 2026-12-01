@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { isAuthError, requireAuth } from '@/lib/api-middleware';
+import { forRole } from '@/lib/money-visibility';
 import { supabaseAdmin } from '@/integrations/supabase/server';
 import { encodeLotQR } from '@/lib/traceability';
 
@@ -36,7 +37,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   if (!data) return NextResponse.json({ error: 'Lote no encontrado' }, { status: 404 });
 
   return NextResponse.json({
-    lote: Object.assign({ qr: encodeLotQR(id) }, data as unknown as Record<string, unknown>),
+    // Un técnico escanea lotes, pero no ve lo que costaron (B4).
+    lote: forRole(auth.role, Object.assign({ qr: encodeLotQR(id) }, data as unknown as Record<string, unknown>)),
   });
 }
 
