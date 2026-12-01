@@ -344,11 +344,15 @@ list; fix blockers.
 **F3 · Multi-user and real-time (S).** Two browsers on Tablero/Planificación:
 one moves, the other updates without refresh. Not yet tested with two people.
 *Done when:* changes appear on the second screen within seconds.
-*Status 2026-12-01:* ⏳ ready, blocked by the local Docker install (an
-automatic Docker Desktop update failed halfway and it no longer starts). Set
-up: two local test accounts (supervisor, manager), a production build with the
-login on (`next start -p 3002`). Realtime needs a real login: in dev-bypass
-mode the browser listens as `anon`, which since B4 reads nothing.
+*Status 2026-12-01:* ✅ locally, three runs. Two isolated browsers signed in
+for real (supervisor, manager) on a production build with the login on; A
+moves OT 41215 offset → troquelado and undoes it (mistaken move). B's Tablero
+showed the new stage in **0.6–1.2 s** and its Cronograma refetched in
+**0.25–0.9 s**, with no reload; the test's machine cost nets to zero.
+Repeat: `node scripts/check-realtime.mjs <cuentas.json> [base-url]` (accounts
+file outside the repo). Realtime needs a real login: in dev-bypass mode the
+browser listens as `anon`, which reads nothing since B4. Still to see on
+staging: the B4 walk-through with real accounts covers it.
 
 **F4 · WhatsApp from real phones (S).** Each operator sends start/end/merma
 messages from their own phone; the supervisor reviews and approves; costs and
@@ -467,7 +471,8 @@ Ordered by value to the shop.
 | 2026-11-30 | D2 machinery: templates, checker, loader, runbook; digital click price now read from the catalog | f5e6443 |
 | 2026-11-30 | D2 review: WhatsApp now recognises phones stored with spaces (38 of 39 staff were unmatched); loader guards (case, `$`, changed hire date, phones) | 61d5003 |
 | 2026-12-01 | B4: role matrix, per-role DB probe, money hidden from technician at the API; migration closing direct browser access (local only) | eab6080 |
-| 2026-12-01 | B4 migration 20261130120000 pushed to the cloud and verified; F3 set up, blocked by Docker | (this commit) |
+| 2026-12-01 | B4 migration 20261130120000 pushed to the cloud and verified; F3 set up, blocked by Docker | ca340c7 |
+| 2026-12-01 | F3: realtime with two signed-in users — Tablero 0.6–1.2 s, Cronograma 0.25–0.9 s, no reload | (this commit) |
 | 2026-11-28 | PR #3: WhatsApp claim before processing; master merged (owner settled the key scheme and both bodega layers); OT cancel, rollback reversal, split lineage. Migrations `20261115120000` (recorded) and `20261128120000` (renamed from a duplicate version) on the cloud | fe6349a |
 | 2026-11-28 | README, NOTES (§15–§22), MASTERCLASS and this plan brought up to date | 6d1bcc6 |
 | 2026-11-28 | PR #4 merged (docs); all branches synced with GitHub and found merged; I12 branch cleanup raised | 51a84fb |
