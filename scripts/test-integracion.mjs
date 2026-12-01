@@ -91,6 +91,8 @@ const INTEGRATION_FILES = [
 	'src/__tests__/reconfirmar-precio.test.ts',
 	// B9: a cancelled OT is in no active list; Rentabilidad shows it apart.
 	'src/__tests__/ot-cancelada.test.ts',
+	// F7: cancel, mistaken-move rollback and split, with real paper from a lot.
+	'src/__tests__/cancelar-retroceder-partir.test.ts',
 ];
 
 // --only=<file> runs one of them (npm run test:e2e).

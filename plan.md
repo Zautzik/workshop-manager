@@ -422,6 +422,15 @@ cancel with a partial return; check the lot balance, the OT's material line and
 the history row; repeat with a mistaken-move rollback; delete the test rows.
 *Done when:* each case above has run once and the lot kardex nets to what was
 declared.
+*Status 2026-12-01:* ✅ locally, against the real routes and a real lot
+(`src/__tests__/cancelar-retroceder-partir.test.ts`, 4/4): cancel with a
+partial return (lot 4.000 → 4.300; the OT keeps 700 sheets' cost; status kept,
+reason and history row written); a mistaken-move rollback returns the 500
+sheets to the lot and takes them out of the cost; a fragment cannot enter
+bodega while its owner has a pending requirement (no fragment is born); a
+fragment split straight to Completado gets `completed_at` and the owner
+stays. The portal sign-off for paper purchase is covered by F1. No bug found.
+The staging run with real paper is still worth one pass with people watching.
 
 ---
 
@@ -532,7 +541,8 @@ Ordered by value to the shop.
 | 2026-12-01 | H1: role guides doc with screenshots and WhatsApp card; Escanear phone layout and role labels fixed | 1d08a1f |
 | 2026-12-01 | B8: no forward jump skips a gate (approval, price, requirements, quality) | b260b8a |
 | 2026-12-01 | B10: risen price reconfirmed from the Tablero by admin/supervisor, recorded; flag honoured only from them | 0425335 |
-| 2026-12-01 | B9: cancelled OTs out of active lists, refused by scan and client link, apart in Rentabilidad | (this commit) |
+| 2026-12-01 | B9: cancelled OTs out of active lists, refused by scan and client link, apart in Rentabilidad | 3a9f11e |
+| 2026-12-01 | F7: cancel, rollback and split with real paper, locally — no bug found | (this commit) |
 | 2026-11-28 | PR #3: WhatsApp claim before processing; master merged (owner settled the key scheme and both bodega layers); OT cancel, rollback reversal, split lineage. Migrations `20261115120000` (recorded) and `20261128120000` (renamed from a duplicate version) on the cloud | fe6349a |
 | 2026-11-28 | README, NOTES (§15–§22), MASTERCLASS and this plan brought up to date | 6d1bcc6 |
 | 2026-11-28 | PR #4 merged (docs); all branches synced with GitHub and found merged; I12 branch cleanup raised | 51a84fb |
