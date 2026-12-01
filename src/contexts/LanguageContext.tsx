@@ -80,6 +80,11 @@ const LABELS: Record<string, string> = {
   admin: "Administrador",
   manager: "Gerente",
   supervisor: "Supervisor",
+  // Los otros tres roles de APP_ROLES: sin estas claves, Usuarios mostraba
+  // «technician», «vendedor» y «hr_manager» tal cual (H1, 2026-12-01).
+  technician: "Técnico",
+  vendedor: "Vendedor",
+  hr_manager: "RR.HH.",
   press: "Prensa",
   deliveries: "Entregas",
   administration: "Administración",

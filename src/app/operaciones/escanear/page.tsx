@@ -173,7 +173,10 @@ function EscanearInner() {
 						</select>
 					</div>
 
-					<div className="grid grid-cols-2 gap-3">
+					{/* En el teléfono va uno debajo del otro: lado a lado, los tres
+					    botones de «Dónde» no caben en media pantalla y «Digital»
+					    quedaba cortado (H1, 2026-12-01). */}
+					<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 						<div>
 							<Label htmlFor="cant">Cuánto sacás</Label>
 							<Input
