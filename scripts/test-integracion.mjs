@@ -87,6 +87,8 @@ const INTEGRATION_FILES = [
 	'src/__tests__/correccion-de-costo.test.ts',
 	// B4: a technician gets no money from the API (read only).
 	'src/__tests__/dinero-por-rol.test.ts',
+	// B10 (and B8): a risen price is reconfirmed by admin/supervisor, recorded.
+	'src/__tests__/reconfirmar-precio.test.ts',
 ];
 
 // --only=<file> runs one of them (npm run test:e2e).

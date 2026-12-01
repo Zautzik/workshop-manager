@@ -31,6 +31,17 @@ import { KanbanLanes } from './ot-management/KanbanLanes';
 import { ViaRapidaPanel } from './ot-management/ViaRapidaPanel';
 import { RollbackDialog, type RollbackTarget } from './ot-management/RollbackDialog';
 import type { RollbackKind } from '@/lib/ot-move';
+import { useAuth } from '@/contexts/AuthContext';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 interface OTManagementProps {
   onOTSelect: (ot: any) => void;
@@ -82,6 +93,19 @@ export function OTManagement({ onOTSelect }: OTManagementProps) {
   // cambiara, incluso después de que el usuario lo cerró.
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { role } = useAuth();
+  // B10: una OT cuyo precio firme subió sobre lo cotizado se frena al comprar
+  // papel y pide reconfirmación — que ninguna pantalla mandaba, así que la OT
+  // quedaba trabada para siempre. Acá se guarda el movimiento frenado para
+  // repetirlo, reconfirmado, si quien mira es admin o supervisor.
+  const canReconfirmPrice = role === 'admin' || role === 'supervisor';
+  const [repricePending, setRepricePending] = useState<{
+    otId: string;
+    newStatus: string;
+    stageReport: StageReportPayload | null;
+    paperIssue: PaperIssuePayload[] | null;
+    message: string;
+  } | null>(null);
   const [createFlow,      setCreateFlow]      = useState<'none' | 'wizard'>(
     () => (searchParams?.get('asistente') === '1' ? 'wizard' : 'none'),
   );
@@ -195,6 +219,7 @@ export function OTManagement({ onOTSelect }: OTManagementProps) {
     stageReport: StageReportPayload | null = null,
     paperIssue: PaperIssuePayload[] | null = null,
     rollbackKind: RollbackKind | null = null,
+    repriceApproved = false,
   ) => {
     // 1. Snapshot the current list before we touch anything.
     // `useBoardOTs()` envuelve su data en `{ rows, total, isTruncated }` (auditoría
@@ -223,6 +248,8 @@ export function OTManagement({ onOTSelect }: OTManagementProps) {
         stage_report: stageReport,
         // El papel que sale al entrar a la primera etapa de la ruta.
         paper_issue: paperIssue,
+        // Queda en la bitácora con quién movió la OT (ot-move.ts).
+        metadata: repriceApproved ? { reprice_approved: true } : undefined,
       }),
     });
 
@@ -230,6 +257,12 @@ export function OTManagement({ onOTSelect }: OTManagementProps) {
       // 3. Server rejected the transition — snap back to the previous state.
       queryClient.setQueryData(queryKeys.ots, previousOTs);
       const body = await res.json().catch(() => null);
+      // Un precio que subió no es un error: es una pregunta. Quien puede
+      // responderla la ve como tal; el resto lee a quién pedírsela.
+      if (body?.code === 'REPRICE_REQUIRED' && canReconfirmPrice && !repriceApproved) {
+        setRepricePending({ otId, newStatus, stageReport, paperIssue, message: body.error ?? '' });
+        return;
+      }
       toast({ title: "Error al actualizar estado", description: body?.error ?? 'Request failed', variant: "destructive" });
       return;
     }
@@ -568,6 +601,30 @@ export function OTManagement({ onOTSelect }: OTManagementProps) {
           onEditBudget={(ot) => setBudgetEditOT(ot)}
         />
       )}
+      <AlertDialog open={!!repricePending} onOpenChange={(open) => { if (!open) setRepricePending(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>El precio subió desde la cotización</AlertDialogTitle>
+            <AlertDialogDescription>{repricePending?.message}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Reconfirmalo sólo si el cliente ya aceptó el precio nuevo. Queda registrado a tu nombre en la
+            bitácora de la OT.
+          </p>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Todavía no</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                const p = repricePending;
+                setRepricePending(null);
+                if (p) updateOTStatus(p.otId, p.newStatus, false, p.stageReport, p.paperIssue, null, true);
+              }}
+            >
+              Reconfirmar precio
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {cancelOT && (
         <CancelOTDialog
           open={!!cancelOT}

@@ -316,13 +316,18 @@ export function validateTransition(input: TransitionValidationInput): Transition
   // se pide que alguien lo reconfirme.
   if (crosses(fromStatus, toStatus, 'paper_purchase') && input.quotedPrice != null && input.firmPrice != null) {
     const drift = quoteDrift({ quoted: input.quotedPrice, firm: input.firmPrice });
-    if (drift.direction === 'sube' && !input.repriceApproved) {
+    // La reconfirmación viaja en la metadata del pedido; sin mirar el rol,
+    // cualquiera que pudiera mover la OT se la saltaba por la API (B10). Sólo
+    // admin o supervisor se hacen cargo de un precio que subió.
+    const canReconfirm = role === 'admin' || role === 'supervisor';
+    if (drift.direction === 'sube' && !(input.repriceApproved && canReconfirm)) {
       return {
         ok: false,
         code: 'REPRICE_REQUIRED',
         message:
           `${drift.note} Comprar papel compromete el trabajo, así que hace falta ` +
-          'reconfirmar el precio con el cliente antes de seguir.',
+          'reconfirmar el precio con el cliente antes de seguir' +
+          (canReconfirm ? '.' : ': pedile a un supervisor o administrador que lo reconfirme.'),
       };
     }
   }

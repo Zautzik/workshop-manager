@@ -421,6 +421,22 @@ describe('el precio firme no se aleja en silencio', () => {
 		expect(v.ok).toBe(true);
 	});
 
+	// B10: la reconfirmación viajaba en la metadata de cualquier pedido y nadie
+	// miraba quién la mandaba: cualquier rol que pudiera mover la OT se la
+	// saltaba por la API. Sólo admin o supervisor reconfirman un precio.
+	it('sólo admin o supervisor pueden reconfirmar el precio', () => {
+		const drift = { quotedPrice: 976_811, firmPrice: 1_426_613, repriceApproved: true };
+		for (const role of ['admin', 'supervisor'] as const) {
+			expect(validateTransition({ ...base, ...drift, role }).ok, role).toBe(true);
+		}
+		const roleAccess = { manager: ['paper_purchase'] as const, vendedor: ['paper_purchase'] as const };
+		for (const role of ['manager', 'vendedor'] as const) {
+			const v = validateTransition({ ...base, ...drift, role, roleAccess: roleAccess as never });
+			expect(v.code, role).toBe('REPRICE_REQUIRED');
+			expect(v.message, role).toMatch(/supervisor o (un )?administrador/);
+		}
+	});
+
 	it('una diferencia chica no molesta a nadie', () => {
 		expect(validateTransition({ ...base, quotedPrice: 1_000_000, firmPrice: 1_050_000 }).ok).toBe(true);
 	});

@@ -196,6 +196,15 @@ admin/supervisor "Reconfirmar precio" action that retries with the flag; record
 who reconfirmed in the history row.
 *Done when:* a test OT with a risen firm price is blocked, reconfirmed from the
 Tablero, moves to `paper_purchase`, and the history shows who approved it.
+*Status 2026-12-01:* ✅ The Tablero now asks admin/supervisor «El precio
+subió desde la cotización» with the drift note and a **Reconfirmar precio**
+button that repeats the move with `reprice_approved`; the history row keeps
+who and the flag. The server now honours the flag only from admin or
+supervisor (before, any role allowed to move could send it through the API —
+today only those two may move to paper_purchase, so the gap was latent).
+Tested: unit (role rule) and through the real route against the local DB
+(`src/__tests__/reconfirmar-precio.test.ts`, 3/3, also covers the B8 jump).
+Not exercised in a browser: the dialog itself — watch it in the B4 walk-through.
 
 ---
 
@@ -508,7 +517,8 @@ Ordered by value to the shop.
 | 2026-12-01 | F3: realtime with two signed-in users — Tablero 0.6–1.2 s, Cronograma 0.25–0.9 s, no reload | 6440ebf |
 | 2026-12-01 | F5: screens under 3 s on poor Wi-Fi (cold, median); Incentivos tab only for who can read it; matrix resolves redirects | 52a74e8 |
 | 2026-12-01 | H1: role guides doc with screenshots and WhatsApp card; Escanear phone layout and role labels fixed | 1d08a1f |
-| 2026-12-01 | B8: no forward jump skips a gate (approval, price, requirements, quality) | (this commit) |
+| 2026-12-01 | B8: no forward jump skips a gate (approval, price, requirements, quality) | b260b8a |
+| 2026-12-01 | B10: risen price reconfirmed from the Tablero by admin/supervisor, recorded; flag honoured only from them | (this commit) |
 | 2026-11-28 | PR #3: WhatsApp claim before processing; master merged (owner settled the key scheme and both bodega layers); OT cancel, rollback reversal, split lineage. Migrations `20261115120000` (recorded) and `20261128120000` (renamed from a duplicate version) on the cloud | fe6349a |
 | 2026-11-28 | README, NOTES (§15–§22), MASTERCLASS and this plan brought up to date | 6d1bcc6 |
 | 2026-11-28 | PR #4 merged (docs); all branches synced with GitHub and found merged; I12 branch cleanup raised | 51a84fb |
