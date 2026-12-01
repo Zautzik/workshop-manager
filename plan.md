@@ -266,6 +266,10 @@ quote/approval links use the new domain.
 a daily `/api/health` ping (keeps the DB active and proves the app is up) and
 confirm `pg_cron` jobs (cost-variance snapshot) exist in production.
 *Done when:* each job shows a successful run in its log.
+*Status 2026-12-01:* ✅ `vercel.json` pings `/api/health` daily (11:00 UTC) next
+to the maintenance cron. The two pg_cron jobs exist on staging and ran 14 of
+14 nights, 0 failures (`scripts/weekly-health.mjs` checks this every week).
+On production they come from the baseline (`02_platform.sql`).
 
 ---
 
@@ -446,6 +450,15 @@ similar) every 5 min.
 **G3 · Weekly health check (S).** Supabase security/performance advisors, cron
 logs, WhatsApp messages pending review, failed captures. List in
 [docs/organism-vital-signs.md](docs/organism-vital-signs.md).
+*Status 2026-12-01:* ✅ `node scripts/weekly-health.mjs` (read-only; `--remote=<url>`
+for production): nightly jobs, WhatsApp reports waiting > 24 h, reports sent
+back, passes open > 3 days, **Planta shifts for the next 7 days**, warehouse
+queue, Supabase advisors; exits 1 on anything to act on. First run on staging:
+✗ no Planta shifts after 2026-11-28 (labour costs $0 now); 2 old test reports
+pending; 2 stale passes; 470 advisor warnings (mostly performance). The 9
+«SECURITY DEFINER callable» warnings were checked: 6 are trigger functions (not
+callable) and 3 are the role checks RLS needs — no change. **Owner:** turn on
+*Leaked password protection* in Supabase Auth.
 
 *Done when (G):* a forced error and a forced outage both reach a person.
 
@@ -542,7 +555,8 @@ Ordered by value to the shop.
 | 2026-12-01 | B8: no forward jump skips a gate (approval, price, requirements, quality) | b260b8a |
 | 2026-12-01 | B10: risen price reconfirmed from the Tablero by admin/supervisor, recorded; flag honoured only from them | 0425335 |
 | 2026-12-01 | B9: cancelled OTs out of active lists, refused by scan and client link, apart in Rentabilidad | 3a9f11e |
-| 2026-12-01 | F7: cancel, rollback and split with real paper, locally — no bug found | (this commit) |
+| 2026-12-01 | F7: cancel, rollback and split with real paper, locally — no bug found | c468706 |
+| 2026-12-01 | C4 daily health cron; G3 weekly health script (first run: Planta has no shifts) | (this commit) |
 | 2026-11-28 | PR #3: WhatsApp claim before processing; master merged (owner settled the key scheme and both bodega layers); OT cancel, rollback reversal, split lineage. Migrations `20261115120000` (recorded) and `20261128120000` (renamed from a duplicate version) on the cloud | fe6349a |
 | 2026-11-28 | README, NOTES (§15–§22), MASTERCLASS and this plan brought up to date | 6d1bcc6 |
 | 2026-11-28 | PR #4 merged (docs); all branches synced with GitHub and found merged; I12 branch cleanup raised | 51a84fb |
