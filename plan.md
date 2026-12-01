@@ -255,7 +255,8 @@ with its own query columns). Migration `20261201120000` adds
 `#variable_conflict use_column` to the live definition, nothing else;
 permissions unchanged. Test `src/__tests__/nomina-mensual.test.ts` (red first,
 then 4/4); October on the staging copy: 28 people, CLP, gross = sum of parts.
-Applied locally; ⏳ cloud push waits for approval.
+Applied locally; pushed to the cloud 2026-12-01 (definition carries the fix,
+recorded in schema_migrations, permissions still `postgres`/`service_role` only).
 
 **C2 · Production Vercel project (S).** Point the production deploy at the new
 DB; keep the current one as staging (from a `staging` branch).
