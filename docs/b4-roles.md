@@ -75,11 +75,9 @@ seguridad: lo que muestran lo cuida la API.
 
 ## Pendiente — decisiones del dueño
 
-1. **¿El vendedor ve costos?** Hoy sí, porque el cotizador calcula el costo en
-   el navegador y le suma el margen: para cotizar necesita el catálogo y el
-   costo del material. Si el vendedor sólo debe ver precios, el cálculo tiene
-   que pasar al servidor (trabajo propio, no un ajuste de permisos).
-2. **Migración a la nube:** `20261130120000` espera tu aprobación.
+1. ~~**¿El vendedor ve costos?**~~ **Decidido 2026-12-02: sí.** El cotizador
+   sigue calculando el costo en el navegador; no hay nada que cambiar.
+2. ~~**Migración a la nube:** `20261130120000`~~ aplicada en la nube el 2026-12-01.
 
 ## Pendiente — lo que sólo puedes hacer tú
 

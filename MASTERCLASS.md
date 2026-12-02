@@ -14,12 +14,12 @@ diary — what broke, and how it got fixed — then think of this one as the pro
 where the actual lessons live, kept around long after the incident that taught them has
 been forgotten by everyone who lived through it.
 
-By now, those lessons add up to something you could measure: 220 separate trips back
+By now, those lessons add up to something you could measure: 223 separate trips back
 into the database to fix or extend something, 184 little doors the software answers
-questions through, 129 small rulebooks written in code, 76 different screens, and 1,429
-automatic checks that all have to agree before anything new ships — plus one long walk
-that pushes a single job through the entire shop, start to finish, against a real
-database. None of that is the
+questions through, 132 small rulebooks written in code, 76 different screens, and 1,426
+automatic checks that all have to agree before anything new ships — plus nine sets of
+slower checks that run against a real database, including one long walk that pushes a
+single job through the entire shop, start to finish. None of that is the
 point. The point is everything underneath it — so let's get into it.
 
 ---
@@ -375,11 +375,27 @@ field is read by every checkpoint, every permission rule, every board and every 
 the system, and adding a value to it means teaching every single one of them what to do
 with it — and the one that forgets becomes the bug. So cancelling is a **mark** on the
 job instead: when, who, and a reason that can't be blank. The job keeps the stage it had
-reached, because that's the honest record of how far the work actually got, and it simply
-disappears from every list unless someone asks to see the cancelled ones. The paper going
+reached, because that's the honest record of how far the work actually got. The paper going
 back to the warehouse is declared batch by batch by the person cancelling, because only
 they know what's still a clean sheet and what was already cut or printed — and what was
 already used stays as the job's real cost.
+
+The first version of this paragraph said the cancelled job "simply disappears from every
+list." It didn't. A mark doesn't escape the problem a new status would have caused; it just
+moves it. Every screen that picked jobs *by their stage* still saw a cancelled one as
+active, because keeping the stage was the whole point. Only the main board had been taught
+to look for the mark — and some fifty other places read the jobs table on their own. The
+planning screen listed cancelled jobs, the profit report counted money from a customer who
+had walked away, and a customer could still approve a proof for a job nobody was making.
+
+Going through them one by one showed that "hide it" isn't the only right answer. Lists of
+live work hide it. The job's own history keeps it, because you still need to find it later.
+Money shows it on its own line: what it really cost, and zero earned. And the queue of
+shop-floor reports *flags* it without hiding it, because the owner decided a late bill for a
+cancelled job should still land on that job — so the person reviewing a report has to be told
+the job was stopped, not kept from seeing it. **Choosing a mark over a new status is choosing
+where you pay, not whether you pay.** The bill is one decision per screen; write that list
+before you ship the mark.
 
 A related lesson came from jobs that get split in two, so half can ship while the rest is
 still in production. The new half is born with its own identity and nothing attached to
@@ -1000,6 +1016,64 @@ to date."* It wasn't. **Check what a tool did, not what it said it did.** A succ
 from something that quietly skipped its own job is the green badge from Part III's Next.js
 story all over again.
 
+## 26 · A checkpoint guards a border, not one door
+
+A job moves forward through the shop, and it's allowed to skip steps it doesn't need — no
+die-cutting, so it jumps right past that machine. Along that line sit four checkpoints: the
+customer has to approve before paper is bought, the price has to be reconfirmed if it rose,
+the requirements have to be in before storage, and quality has to sign off before delivery.
+
+Every one of them was written as *"if the job is going to exactly this step, check."* So a
+job that jumped from two steps before the paper purchase to two steps after it never once
+had the paper purchase as its destination — and nobody asked the customer anything. The
+exact same mistake had been fixed once before, back in August, for one checkpoint. Only for
+that one.
+
+Now each checkpoint asks a different question: **does this move cross me?** Did the job
+start before the checkpoint and end up at it or past it? That's what a border is — it's
+defined by the two sides, not by where the traveller says they're headed. And the deeper
+habit: when you fix a mistake, go hunting for its *shape*, not just the one place it bit
+you. This one had been fixed for one gate out of four.
+
+## 27 · A copy of the filing cabinet can come out less locked than the original
+
+To prove that the shop could survive losing its database, a copy was rebuilt from a backup
+and compared with the real one: same number of tables, same recipes, same rows. Everything
+matched, so it was called identical.
+
+It wasn't. A brand-new database on this platform starts out by handing a key to every new
+drawer to the public, and a backup only writes down the keys the original *gave out* — it
+never writes down "and take the public's key away." So every drawer the real database had
+deliberately locked came back unlocked in the copy: fourteen tables and forty-two recipes.
+On the copy, a stranger holding the public key could run the payroll calculation.
+
+Counting drawers could never have seen that, because a lock isn't a count. The fix is a step
+that runs after every rebuild — take every key back, then hand out exactly the ones the
+original hands out — and a comparison that checks each drawer's lock, one by one. **A
+restore is a security event, not just a data event.** And "identical" only means something if
+you checked the thing that actually matters, item by item.
+
+## 28 · What has never run isn't known to work, and a clock nobody winds will stop
+
+That stranger running payroll on the copy turned up something worse: the payroll
+calculation had never once worked. Its answers had the same names as the columns it reads,
+so the database couldn't tell which "employee" it meant and refused every single time. It
+had existed for months. No test had ever called it, and no screen in the pilot uses it, so
+nobody knew. The fix was one line — written only after a test that failed with the real
+error, so the fix could prove itself.
+
+The same week turned up the everyday version. The cost of people's time on a job comes from
+who the shift schedule says was at that machine (Part I.7), and that schedule is generated
+four weeks at a time by someone pressing a button. Nobody had pressed it. So every job
+finished after that date cost zero in labour — quietly, in exactly the flattering direction
+Part II.11 warns about.
+
+Neither was the kind of thing a careful code review catches. What catches them is something
+that runs on its own: a test for the recipe, and a weekly health check that fails loudly when
+next week has no shifts. **If a process depends on a person remembering to press a button,
+give it a watchdog that notices when they forget** — because the cost of forgetting arrives
+as a zero, and a zero never looks like an error.
+
 ---
 
 # Part III · The toolbox, and what it taught us
@@ -1130,10 +1204,10 @@ more strictly than the old one did, and every ID this database already holds had
 been checked by the looser rule. The upgrade kept the old, looser check on purpose. Tightening a
 doorman's rules on a building full of people who are already inside is a separate decision.
 
-## Vitest — 1,429 small, fast promises that keep getting checked
+## Vitest — 1,426 small, fast promises that keep getting checked
 
-This is the tool that runs the project's automatic tests — 1,429 of them, spread across
-104 files, and the overwhelming majority of them aimed squarely at the pure rules from
+This is the tool that runs the project's automatic tests — 1,426 of them, spread across
+111 files, and the overwhelming majority of them aimed squarely at the pure rules from
 Part II.15. They run fast for a genuinely simple reason: nothing in them fakes a database
 connection, because the rules that matter most in this whole system never touch one in
 the first place.
@@ -1157,13 +1231,16 @@ phone would, bury it inside a larger 3000-pixel image the way a real photo would
 then genuinely try to read it back out again. **A decoder that's never actually been
 tested by decoding something real is a decoder nobody has actually run.**
 
-A small number of tests are deliberately different: they run against a real copy of the
-database instead of pretend data. One checks that every screen's reading route returns
-what the database really holds. One proves that a cost correction can only be reversed
-once, even when two requests race each other. And one is the long walk from Part II.23,
-which pushes a single job through the entire shop and then audits the books. They're
-slower and they need the local database running, so they're run on purpose, before a
-release — not on every save.
+A small number of tests are deliberately different: nine sets of them run against a real
+copy of the database instead of pretend data. One checks that every screen's reading route
+returns what the database really holds. One proves that a cost correction can only be
+reversed once, even when two requests race each other. One plants three cancelled jobs and
+then asks every live list whether it can see them (Part I.13). One proves a technician never
+gets money back from the server. And one is the long walk from Part II.23, which pushes a
+single job through the entire shop and then audits the books. Every one of them creates its
+own clearly-labelled practice records and deletes them afterwards, and refuses to run at all
+unless it's pointed at the laptop's own copy. They're slower and they need that local
+database running, so they're run on purpose, before a release — not on every save.
 
 ## Meta's WhatsApp system — how a shop-floor phone talks to the system
 
@@ -1232,6 +1309,17 @@ it, and then throws the whole attempt away — before anyone is ever asked to ap
 And one builds a realistic practice dataset — printing out exactly what it *would* do
 first, and only actually writing anything to the database if it's explicitly told to go
 ahead.
+
+A few newer ones came out of getting ready for real use. One is the weekly health check
+from Part II.28: it only reads, and it marks each line as fine, worth a look, or act now —
+the nightly jobs, reports waiting too long for review, machine runs left open, whether next
+week has any shifts at all. One plays each kind of user at the database's own door, tries
+to read and change things, records what got through, and undoes all of it afterwards.
+Another keeps the written who-sees-which-screen table in step with the code, and fails the
+moment the two disagree. One
+compares two databases drawer by drawer, locks included (Part II.27). And one opens two
+browsers side by side as two different people and times how long it takes for one person's
+move to show up on the other's screen.
 
 That last habit — describing the dangerous action out loud before ever taking it — is the
 exact same instinct as the truncation flag from Part II.10: **make the genuinely
@@ -1312,6 +1400,23 @@ kind of record actually means, and noticing that moving the card answered none o
 And two database changes carrying the same number, plus a tool reporting "up to date" with
 work still waiting — caught only by reading the tool's full output instead of its last line.
 
+Four checkpoints that a long enough jump could walk straight past — caught by reading the
+rule for one of them and asking what happens two steps further on. The same mistake had
+already been fixed once, for a single checkpoint, and every test had moved one step at a
+time.
+
+A rebuilt copy of the database that matched the original on every count and was far less
+locked — caught only once the comparison checked each drawer's lock instead of counting
+drawers.
+
+A payroll recipe that had never once worked, and a labour cost of zero because nobody had
+generated next month's shifts — both invisible to every check that only runs when code
+changes, and both caught by something that runs whether or not anyone changed anything.
+
+Cancelled jobs still sitting in fifty-odd lists after the main board had learned to hide
+them — caught by stopping to list every place that reads jobs, instead of trusting that the
+one obvious place was the only one.
+
 An honest summary from an audit conducted in July of 2026 still holds up today, word for
 word:
 
@@ -1387,6 +1492,13 @@ and fix a mistake with a new line rather than an eraser. Walk one real job throu
 whole shop now and then, because a thousand tests of single rules can't tell you a rule is
 asking the wrong question. And when two lines of work meet, look hardest where nothing is
 flagged — then ask the person who owns the decision, instead of quietly picking a side.
+
+Guard borders, not doors: a checkpoint should ask whether a move crosses it, and a fix
+should go hunting for the shape of the mistake, not just the spot where it bit. Treat every
+rebuild of the database as a security question, and compare what matters item by item.
+When you mark something instead of giving it a new status, list every place that reads it
+before you ship. And don't believe in anything that has never run — give the things people
+must remember to do a watchdog that notices when they forget.
 
 And underneath every single one of those: meet people where they actually already are —
 wearing gloves, holding a phone, standing in front of a machine that's still running. If

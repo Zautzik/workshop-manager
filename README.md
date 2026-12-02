@@ -13,7 +13,7 @@ the biggest margin.
 Tailwind + Radix · Zod · Recharts · Vitest
 
 ```
-220 migrations   184 API routes   129 domain libraries   1,429 tests + an end-to-end walk
+223 migrations   184 API routes   132 domain libraries   1,426 tests + 9 files against a real database
 ```
 
 ---
@@ -167,13 +167,24 @@ that looks like it works.
 **The browser reads through the server.** A browser query that RLS does not allow
 returns zero rows and no error, which renders as an empty plant rather than a forbidden
 one. Screens read through API routes or the declared registry
-`GET /api/reads/[name]`; `check:anon` asks the live database what the publishable key
-can actually see.
+`GET /api/reads/[name]`; the browser itself keeps only Realtime reads on the tables it
+listens to and writes nothing. `check:anon` asks the live database what the publishable
+key can actually see; `scripts/check-role-access.mjs` measures each role at the database
+door and `scripts/role-matrix.mjs --check` keeps the role × screen matrix
+([docs/matriz-roles.md](docs/matriz-roles.md)) in step with the API.
 
 **The database is the fact; the migration files are a claim.** `check:rls-drift`
 compares the two in both directions. The migrations cannot rebuild the database from
 zero (replay dies at #20), so the local stack is restored from a dump of the cloud and
-production will start from a reviewed schema baseline.
+production will start from the reviewed baseline in
+[`supabase/baseline/`](supabase/baseline/README.md). Any database built from a dump comes
+out *more* open than its source — Supabase grants new objects to `anon` by default and
+`pg_dump` never revokes — so every load ends with `scripts/lib/acl-reset.mjs`, and
+`compare-db-structure.mjs` checks the result object by object (NOTES §23).
+
+**A cancelled OT is a mark, not a status.** It keeps the stage it reached; active lists
+hide it, history keeps it, money shows it at $0 revenue, and the review queue flags it
+(`src/lib/ot-cancelled.ts`, NOTES §25).
 
 ---
 
@@ -217,10 +228,12 @@ target. See [`scripts/seed/model.ts`](scripts/seed/model.ts).
 
 ```bash
 npm run typecheck        # tsc --noEmit
-npm test                 # 1,429 tests, 104 files
+npm test                 # 1,426 tests, 111 files (77 skip without the local database)
 npm run lint
 npm run test:e2e         # one OT, quote → invoice, against the local stack; audits the ledger
-npm run test:integracion # read routes and cost corrections against the local stack
+npm run test:integracion # 9 files against the local stack: read routes, closing from the label,
+                         #   the end-to-end walk, cost corrections, money per role, price
+                         #   reconfirmation, cancelled OTs, cancel/rollback/split, payroll
 npm run qa:layout        # every screen at phone, laptop and wide widths
 npm run verify:csp       # asserts no CDN escapes the Content-Security-Policy
 npm run check:migrations # lists every function more than one migration defines
@@ -228,6 +241,10 @@ npm run check:functions  # lists every function naming a column that no longer e
 npm run check:anon       # what the publishable key can actually read, asked of the live DB
 npm run check:rls-drift  # migration files vs. live catalog, both directions
 npm run db:dry-run -- change.sql   # a data change inside BEGIN … ROLLBACK, before approval
+node scripts/weekly-health.mjs     # read-only weekly check: nightly jobs, stale reports and
+                                   #   passes, Planta shifts for next week, Supabase advisors
+node scripts/check-realtime.mjs    # two signed-in browsers see each other's moves (production build)
+node scripts/measure-screens.mjs   # each screen's load time on throttled Wi-Fi, median of 3
 ```
 
 `check:functions` asks the database, not the source. `DROP COLUMN` does not validate
@@ -248,7 +265,8 @@ src/
   lib/__tests__/    one test file per module
   integrations/     Supabase clients (browser anon vs. service role)
 supabase/
-  migrations/       220, ordered, each explaining its own reasoning
+  migrations/       223, ordered, each explaining its own reasoning
+  baseline/         the reviewed schema production will start from
 scripts/
   seed/             the demo shop: a pure model + a writer
 docs/               design records and audits

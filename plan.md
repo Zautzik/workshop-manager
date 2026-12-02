@@ -25,21 +25,27 @@ Every step lists a *Done when* — the check that proves it, not "looks done".
   [docs/plan-arreglos-y-pantallas-2026-11-25.md](docs/plan-arreglos-y-pantallas-2026-11-25.md)).
 - Works on phone, laptop and wide screens; `npm run qa:layout` checks it (228
   page loads, 0 failures). Phone planning: heat map / now-next / risk + stage panel.
-- Every one of the 220 migrations is applied to the cloud and recorded in its
-  history (verified 2026-11-28 with `migration list --remote`; the WhatsApp
-  lock `20261115120000` had run without a history row and is now recorded).
+- 223 migrations; every one up to `20261201120000` is applied to the cloud and
+  recorded in its history. `20261202120000` (Planta live hides cancelled OTs,
+  B9) is approved and goes up once its tests pass locally.
+- A restore is tested (E2: 401 s, identical to the cloud) and a production
+  database can be built from a reviewed baseline (C1, rehearsed identical).
+- Every role has been measured at both doors — API and database — and the
+  browser keeps only Realtime reads (B4). Daily health ping and a weekly
+  read-only health check exist (C4, G3).
 - OTs can be cancelled (a mark with a reason, not a status; the person declares
   per lot how many sheets go back to stock). A rollback asks why: *rework* keeps
   every cost incurred; *moved by mistake* voids the passes written since the OT
   last reached that stage and returns the paper issued for later stages. A
-  split fragment is gated on its whole lineage (PR #3, `d9f77b4`). Open gaps
-  from that work: B8, B9, B10, F7, I11.
-- Checks green: typecheck, lint 0 errors (131 warnings), 1,389 unit tests
-  passing (40 skipped, 104 files), read-route integration tests.
+  split fragment is gated on its whole lineage (PR #3, `d9f77b4`). The gaps
+  from that work — B8, B9, B10, F7 — are closed; I11 remains.
+- Checks green (2026-12-02): typecheck, lint 0 errors, 1,426 unit tests
+  passing (77 skipped — they need the local database — 111 files), 9
+  integration files against the local stack (`npm run test:integracion`).
 
 **Not ready for real use, in one sentence:** the database is all demo data, no
-one but admins has used it, there is no tested way to restore it, and the
-hosting plans are the free ones.
+one but admins has used it in earnest, the hosting plans are the free ones, and
+Phase A's owner decisions are still open.
 
 ---
 
@@ -121,8 +127,9 @@ straight from the browser — and delete maintenance programs and the skills
 catalog. The browser reads no table (only Realtime), so the migration removes
 all direct rights except reading what Realtime listens to. At the API, a
 technician got money on 5 routes and 3 money-only routes were open to all:
-fixed (`src/lib/money-visibility.ts`, tested per route). **Owner decision:**
-should the vendedor see costs? Today the quote wizard needs them.
+fixed (`src/lib/money-visibility.ts`, tested per route). **Owner decision
+(2026-12-02):** the vendedor may see costs — the quote wizard keeps
+computing them in the browser; nothing to change.
 
 **B5 · Production switches (S).** Verify in the Vercel production env: dev
 login bypass OFF, `NEXTAUTH_SECRET` strong and unique, no `localhost` URLs, no
@@ -197,6 +204,20 @@ old code, 11 of those fail. **Not covered:** `planta_live` (a view — needs a
 migration); machine activity (fixed, but the test cannot see it); WhatsApp
 reports for a cancelled OT still land in review without a «cancelada» flag;
 search and the reporting snapshots/trends views were not reviewed.
+*Status 2026-12-02 (leftovers):* code written, ⏳ tests waiting for Docker.
+WhatsApp reports for a cancelled OT are **flagged, not hidden** — red
+«OT cancelada» badge in Capturas and on the WhatsApp dashboard, and a warning
+with the reason when reviewing — because a cancelled OT still accepts late
+costs (owner, 2026-11-30); helper `flagCancelled` in `src/lib/ot-cancelled.ts`.
+Migration `20261202120000`: `planta_live` no longer shows a cancelled OT as a
+machine's current job (the live definition plus one condition; permissions
+unchanged). Hora de prensa drops cancelled OTs; Mano de obra keeps their
+labour at $0 revenue, marked; the snapshot's in-production count excludes
+them. Reviewed and left: Tendencias (revenue only from completed OTs, and a
+cancelled OT can't complete), Maquetas (history), the global search (already
+reads `/api/ots`; advanced search now returns `cancelled_at`). The
+machine-activity test now compares the machine's «active now» count with the
+database. Six new tests in `ot-cancelada.test.ts`.
 
 **B10 · A risen price blocks the OT for good (S).** `moveOT` loads the quoted
 and firm price and the gate asks for `metadata.reprice_approved`
@@ -563,6 +584,10 @@ Ordered by value to the shop.
 | 2026-12-01 | F7: cancel, rollback and split with real paper, locally — no bug found | c468706 |
 | 2026-12-01 | C4 daily health cron; G3 weekly health script (first run: Planta has no shifts) | 39090f9 |
 | 2026-12-01 | Payroll function fixed (ambiguous column); migration local, cloud pending approval | 90ffe01 |
+| 2026-12-02 | Payroll migration on the cloud; October run once there (read-only, rolled back): 28 people, gross = sum of parts | 3a4af11 |
+| 2026-12-02 | Owner: the vendedor may see costs (B4 decision closed) | (this commit) |
+| 2026-12-02 | B9 leftovers written (flag in review, `planta_live`, press-hour, labour, snapshot); tests wait for Docker | (this commit) |
+| 2026-12-02 | README, NOTES (§23–§26), MASTERCLASS and this plan brought up to date | (this commit) |
 | 2026-11-28 | PR #3: WhatsApp claim before processing; master merged (owner settled the key scheme and both bodega layers); OT cancel, rollback reversal, split lineage. Migrations `20261115120000` (recorded) and `20261128120000` (renamed from a duplicate version) on the cloud | fe6349a |
 | 2026-11-28 | README, NOTES (§15–§22), MASTERCLASS and this plan brought up to date | 6d1bcc6 |
 | 2026-11-28 | PR #4 merged (docs); all branches synced with GitHub and found merged; I12 branch cleanup raised | 51a84fb |

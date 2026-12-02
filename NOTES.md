@@ -1055,6 +1055,117 @@ derivable instead of a list of special cases.
 
 ---
 
+## 23 · The copy came out more open than the original
+
+Two jobs needed a database built from scratch: testing a restore (plan E2) and preparing
+production from a reviewed baseline instead of the 220 migrations that cannot replay
+(§17, plan C1). Both were checked the same way — count the tables, functions, policies
+and rows on each side, compare. The counts matched. The restore was declared identical.
+
+It was not. A fresh Supabase database grants every new object to `anon` and
+`authenticated` by default, and `pg_dump` writes the grants the source *has*, never
+revocations of grants the source *lacks*. So every object staging had deliberately
+locked down came back open: 14 tables and 42 functions more permissive than the cloud.
+The publishable key — the one in every browser — could execute `calculate_monthly_payroll`
+on the copy. It did, and that is how §26's bug was found.
+
+Counts could not see it, because a permission is not a count. The fix was a reset step
+after every load (`scripts/lib/acl-reset.mjs`: revoke everything, then replay exactly the
+grants the source has) and a comparison per object, permissions included
+(`compare-db-structure.mjs`). Staging was never affected; the copies were.
+
+### What it taught
+
+A restore is a security event, not only a data event. And "identical" has to be checked
+on the property that matters, per object — a fingerprint that leaves out permissions will
+call two very different databases the same.
+
+---
+
+## 24 · A checkpoint has to guard the border, not one door
+
+The OT flow only moves forward, and it may skip stages — a job with no die-cutting jumps
+past it. Four gates sit on that line: the customer's approval and the price reconfirmation
+before buying paper, the requirements before storage, the quality review before delivery.
+Each was written as *"if the destination is exactly this stage, check."*
+
+So a long jump walked past all of them. `visto_bueno` straight to `in_storage` never had
+`paper_purchase` as its destination, so the customer's approval was never asked for. The
+same shape had been fixed once before, for Pre-Prensa, in August — and it had been fixed
+for that gate only.
+
+Every gate now asks whether a move **crosses** it: the job starts before the gate and ends
+at or past it (`crosses()` in `ot-state-machine.ts`). The customer's approval and the
+internal quality review are also judged separately now; one was able to stand in for the
+other.
+
+### What it taught
+
+A gate on a line is a border, and a border is defined by the two sides, not by where the
+traveller says they are going. When a bug of one shape is fixed, search for the shape, not
+the instance — this one had been fixed once already, for one gate out of four.
+
+---
+
+## 25 · A mark that every reader has to learn
+
+§22 made cancelling a mark (`cancelled_at`) rather than a status, so that the gates, the
+role matrix and the boards would not each have to learn a new value. That was right. But it
+moved the cost rather than removing it: every reader that selects OTs *by status* still saw
+a cancelled OT as active, because it kept its status on purpose. Only `/api/ots` had been
+taught. Fifty-two files read `ots` directly.
+
+Planificación, Pre-Prensa, the open passes, the inbox, machine activity, the cost alerts
+and the Resumen all listed cancelled jobs. Rentabilidad counted the price of a job the
+customer had walked away from as revenue. Scanning paper into a cancelled OT worked,
+because Escanear bypassed `moveOT`. A customer could approve a proof for a cancelled job,
+because the approval was written before `moveOT` refused the move.
+
+The reader-by-reader pass found that "hide it" is not the only right answer. Active lists
+hide it. History — the OT file, the log, recall — must keep finding it. Money shows it
+apart: real cost, $0 revenue. And the review queue *flags* it without hiding it: the owner
+decided a cancelled job still accepts late costs, so a shop-floor report for it can be
+approved, but the person reviewing has to see that the job was stopped. One helper
+(`src/lib/ot-cancelled.ts`) carries all three behaviours, so the next reader picks one
+instead of reinventing it.
+
+### What it taught
+
+Choosing a mark over a status is choosing *where* to pay, not whether to. The bill is a
+decision per reader — hide, flag, keep, or value at zero — and a list of readers to make
+it for. Write the list before shipping the mark.
+
+---
+
+## 26 · Code nobody had run, and a clock nobody wound
+
+`calculate_monthly_payroll` had never once returned a row. Its output columns are named
+`employee_id`, `base_pay`, `overtime_pay`… and so are the columns its own queries read. In
+PL/pgSQL an output column is a variable, so every unqualified `employee_id` was ambiguous
+and Postgres refused the call. No test called it; no screen in the pilot uses it; the copy
+of §23 found it by letting a stranger run it. The fix is one line —
+`#variable_conflict use_column` — written after a test that failed with the real error.
+
+The same week found the operational version of the same blindness. Labour cost comes from
+the people Planta assigns to each machine (§18), and Planta's shifts are generated four
+weeks at a time by someone pressing a button. Nobody had pressed it since late November.
+Every pass closed on staging after the 28th cost $0 of labour, silently — a number that is
+wrong in the flattering direction (§8).
+
+Neither was a code review problem. Both are now watched by things that run on their own:
+a test for the function, and a weekly read-only health check
+(`scripts/weekly-health.mjs`) that, among nightly jobs, stale reports and open passes,
+fails loudly when Planta has no shifts for the coming week. Its first run found exactly
+that.
+
+### What it taught
+
+What has never run is not known to work, however long it has existed. And a process that
+depends on a person remembering to press a button needs a watchdog that notices when they
+forget — the cost of forgetting arrives as a zero, and a zero does not look like an error.
+
+---
+
 ## What is still wrong
 
 Kept here rather than in a private list, because a log that only contains solved
@@ -1085,17 +1196,17 @@ problems is marketing.
   bulk edit, golden-thread routes first.
 - **`LanguageContext` survives in five files** of an application that has decided to
   speak Spanish — another instance of §5 that has not been closed yet.
-- **The migrations cannot rebuild the database** (§17). Until production is created
-  from a reviewed schema baseline, the only way to reproduce the database is a dump of
-  it.
-- **The local stack drifts from the cloud between dumps.** It lacks
-  `whatsapp_inbound_claims` and the OT-cancel columns until the next restore, so
-  `db:dry-run` and the integration tests run against a slightly older schema than
-  production.
+- **The migrations still cannot rebuild the database** (§17). A reviewed baseline now
+  exists and was rehearsed identical to staging, permissions included (§23, plan C1),
+  but production has not been created from it yet.
+- **The local stack drifts from the cloud between dumps.** Migrations are applied to it
+  by hand as they are written; anything pushed to the cloud from elsewhere only arrives
+  with the next `npm run db:local:restore`.
 - **Who may do what is written ~130 times.** Role checks in `src/app/api` are literal
   arrays, one per handler. Changing a permission means finding all of them (plan.md I6).
-- **A restore has never been tested** (plan.md E2). There is a backup procedure; there
-  is no evidence it works.
+  `scripts/role-matrix.mjs --check` at least keeps the written matrix in step with them.
+- **Planta's shifts lapse every four weeks.** Until someone generates the next four,
+  labour costs $0 (§26). The weekly check catches it; nothing prevents it.
 - **`get_order_labor_margin` is broken and unused.** Eleven dead column references,
   found by `check:functions` on its first run (§13). Repairing it is not a mechanical
   rename: `employee_incentives.payment_date` has no obvious successor, and the function
