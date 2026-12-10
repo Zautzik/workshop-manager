@@ -24,7 +24,10 @@ export async function GET(_req: NextRequest) {
 
 	const { data: ots, error } = await supabaseAdmin
 		.from('ots')
-		.select('id, ot_number, client_name, status, total_price, quantity, calc_sheets, calc_print_hours, calc_finish_hours');
+		.select('id, ot_number, client_name, status, total_price, quantity, calc_sheets, calc_print_hours, calc_finish_hours')
+		// Una OT cancelada no se vendió: su precio no es margen y no compite por
+		// la prensa (B9).
+		.is('cancelled_at', null);
 
 	if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 

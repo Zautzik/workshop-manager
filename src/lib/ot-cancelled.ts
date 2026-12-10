@@ -37,6 +37,40 @@ export function withoutCancelled<T extends Record<string, unknown>>(rows: T[], c
 	return rows.filter((r) => !cancelled.has(String(r[key] ?? '')));
 }
 
+export interface CancelledOt {
+	ot_number: string | null;
+	cancel_reason: string | null;
+}
+
+/** Las OT canceladas con su número y motivo, por id. */
+export async function cancelledOts(db: SupabaseClient): Promise<Map<string, CancelledOt>> {
+	const { data, error } = await db.from('ots').select('id, ot_number, cancel_reason').not('cancelled_at', 'is', null);
+	if (error) {
+		if (/cancelled_at.*does not exist/i.test(error.message)) return new Map();
+		throw new Error(`No se pudieron leer las OT canceladas: ${error.message}`);
+	}
+	return new Map(((data ?? []) as ({ id: string } & CancelledOt)[]).map((r) => [r.id, { ot_number: r.ot_number, cancel_reason: r.cancel_reason }]));
+}
+
+/**
+ * Marca las filas de una OT cancelada sin sacarlas (`ot_cancelled`,
+ * `ot_cancel_reason`). Para los partes por revisar: el dueño decidió
+ * (2026-11-30) que una OT cancelada todavía acepta costos tardíos, así que el
+ * parte se puede aprobar, pero quien revisa tiene que saber que la OT ya no
+ * corre. Se reconoce por `ot_id` y, si falta, por `ot_number`.
+ */
+export function flagCancelled<T extends { ot_id?: string | null; ot_number?: string | null }>(
+	rows: T[],
+	cancelled: Map<string, CancelledOt>,
+): (T & { ot_cancelled: boolean; ot_cancel_reason: string | null })[] {
+	const byNumber = new Map<string, CancelledOt>();
+	for (const c of cancelled.values()) if (c.ot_number) byNumber.set(c.ot_number, c);
+	return rows.map((r) => {
+		const c = (r.ot_id ? cancelled.get(r.ot_id) : undefined) ?? (r.ot_number ? byNumber.get(r.ot_number) : undefined);
+		return { ...r, ot_cancelled: Boolean(c), ot_cancel_reason: c?.cancel_reason ?? null };
+	});
+}
+
 /** El motivo para negar una acción sobre una OT cancelada, o null si sigue vigente. */
 export async function cancelledRefusal(db: SupabaseClient, otId: string): Promise<string | null> {
 	const { data, error } = await db.from('ots').select('ot_number, cancelled_at, cancel_reason').eq('id', otId).maybeSingle();

@@ -101,6 +101,9 @@ export interface WhatsAppProductionLog {
   ot_number: string;
   /** OT id if matched in the system */
   ot_id: string | null;
+  /** The OT was cancelled (B9): the report can still be approved as a late cost. */
+  ot_cancelled?: boolean;
+  ot_cancel_reason?: string | null;
   /** The operator's phone number */
   operator_phone: string;
   /** The operator's name (matched from employees table) */

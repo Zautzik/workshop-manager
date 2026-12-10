@@ -43,7 +43,8 @@ export async function GET(req: NextRequest) {
     const otsRes = want.ots
       ? await supabaseAdmin
           .from('ots')
-          .select('id, ot_number, client_name, product_name, status, deadline, created_at')
+          // La búsqueda sí encuentra una OT cancelada (es historia), con su marca.
+          .select('id, ot_number, client_name, product_name, status, deadline, created_at, cancelled_at, cancel_reason')
           .or(`ot_number.ilike.${searchLike},client_name.ilike.${searchLike},product_name.ilike.${searchLike}`)
           .order('created_at', { ascending: false })
           .limit(limit)

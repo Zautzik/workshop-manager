@@ -434,6 +434,7 @@ export default function WhatsAppDashboard() {
                           OT-{log.ot_number}
                         </Badge>
                         <StatusBadge status={log.review_status} />
+                        {log.ot_cancelled && <Badge variant="destructive" className="text-xs">OT cancelada</Badge>}
                         <Badge variant="secondary" className="text-xs">
                           {log.message_type === 'start' ? '▶ Inicio' : log.message_type === 'cancel' ? '🚫 Cancelado' : '⏹ Fin'}
                         </Badge>
@@ -566,6 +567,13 @@ export default function WhatsAppDashboard() {
                   <DialogDescription>
                     Revisa los datos extraídos y costos inferidos. Puedes rechazarlo, integrarlo tal cual, o corregir la interpretación (datos y costos) e integrarla.
                   </DialogDescription>
+                  {reviewingLog.ot_cancelled && (
+                    <Alert variant="destructive">
+                      <AlertDescription>
+                        Esta OT está cancelada{reviewingLog.ot_cancel_reason ? ` (${reviewingLog.ot_cancel_reason})` : ''}. Integrar el parte carga su costo igual, como costo tardío; rechazalo si el trabajo no se hizo.
+                      </AlertDescription>
+                    </Alert>
+                  )}
                 </DialogHeader>
 
                 <div className="space-y-4 py-2">

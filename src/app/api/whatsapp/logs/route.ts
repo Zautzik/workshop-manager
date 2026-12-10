@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { requireAuth, isAuthError } from '@/lib/api-middleware';
 import { supabaseAdmin } from '@/integrations/supabase/server';
 import { processMessage } from '@/lib/whatsapp-ingest';
+import { cancelledOts, flagCancelled } from '@/lib/ot-cancelled';
 
 /* ─── GET: List logs ─────────────────────────────────────────── */
 
@@ -63,7 +64,10 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Failed to fetch logs' }, { status: 500 });
     }
 
-    return NextResponse.json({ data: data ?? [], total: count ?? 0 });
+    // Marcados, no escondidos: el parte de una OT cancelada todavía se puede
+    // aprobar como costo tardío, pero quien revisa tiene que verlo (B9).
+    const rows = flagCancelled(data ?? [], await cancelledOts(supabaseAdmin));
+    return NextResponse.json({ data: rows, total: count ?? 0 });
   } catch (error) {
     console.error('Error in WA logs GET:', error);
     return NextResponse.json({ error: 'Internal error' }, { status: 500 });

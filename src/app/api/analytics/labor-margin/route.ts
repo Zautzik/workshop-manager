@@ -112,7 +112,7 @@ export async function GET(req: NextRequest) {
 	for (let i = 0; i < otIds.length; i += 100) {
 		const { data, error } = await supabaseAdmin
 			.from('ots')
-			.select('id, ot_number, client_name, total_price')
+			.select('id, ot_number, client_name, total_price, cancelled_at')
 			.in('id', otIds.slice(i, i + 100));
 		if (error) return NextResponse.json({ error: `No se pudieron leer las OT: ${error.message}` }, { status: 500 });
 		for (const o of data ?? []) otById.set(o.id, o);
@@ -121,12 +121,16 @@ export async function GET(req: NextRequest) {
 	const rows = [...byOt.entries()]
 		.map(([ot_id, g]) => {
 			const o = otById.get(ot_id);
-			const revenue = Number(o?.total_price ?? 0);
+			// Cancelada: la mano de obra se gastó igual, pero no hubo venta — ingreso
+			// $0, como en Rentabilidad (B9).
+			const cancelled = Boolean(o?.cancelled_at);
+			const revenue = cancelled ? 0 : Number(o?.total_price ?? 0);
 			return {
 				ot_id,
 				ot_number: o?.ot_number ?? null,
 				client_name: o?.client_name ?? null,
 				revenue,
+				cancelled,
 				// Cuándo se cargó la última hora a esta OT (cierre de etapa).
 				last_labor_at: g.last,
 				total_hours: Math.round(g.hours * 100) / 100,

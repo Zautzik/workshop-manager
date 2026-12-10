@@ -113,6 +113,9 @@ function CapturasInner() {
                     <Badge className={st.cls}>{st.label}</Badge>
                     {c.applied && <Badge className="bg-emerald-500/15 text-emerald-600">aplicada</Badge>}
                     {c.ot_number && <span className="text-xs font-mono text-muted-foreground">{c.ot_number}</span>}
+                    {c.ot_cancelled && (
+                      <Badge variant="destructive" title={c.ot_cancel_reason ?? undefined}>OT cancelada</Badge>
+                    )}
                   </div>
                   <p className="text-sm truncate">{c.raw_message || <span className="text-muted-foreground italic">(sin texto)</span>}</p>
                   <div className="flex items-center gap-3 text-xs text-muted-foreground">

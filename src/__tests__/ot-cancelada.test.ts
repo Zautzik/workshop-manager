@@ -87,12 +87,20 @@ describe.skipIf(!hayStack)('una OT cancelada sale de las listas activas (base lo
 		if (p.error) throw p.error;
 		const c = await db.from('ot_cost_lines').insert({ ot_id: ot.prod, kind: 'actual', category: 'outsourced', description: 'ZZTEST tercerizado', quantity: 1, unit_cost: 1_200_000, source: 'correccion', ref_type: 'correccion' });
 		if (c.error) throw c.error;
+		// Mano de obra cargada al cerrar una pasada (lo que lee Mano de obra).
+		const l = await db.from('ot_cost_lines').insert({ ot_id: ot.prod, kind: 'actual', category: 'labor', description: 'ZZTEST operador', quantity: 2, unit_cost: 10_000, source: 'correccion', ref_type: 'stage_pass', ref_id: crypto.randomUUID() });
+		if (l.error) throw l.error;
+		// Un parte de WhatsApp que llegó para la OT después de cancelarla.
+		const ce = await db.from('capture_events').insert({ domain: 'production', event_type: 'end', channel: 'whatsapp', status: 'pending', ot_id: ot.prod, ot_number: `${marca}-PROD`, raw_message: 'ZZTEST fin', message_timestamp: today });
+		if (ce.error) throw ce.error;
+		const wa = await db.from('whatsapp_production_logs').insert({ ot_id: ot.prod, ot_number: `${marca}-PROD`, operator_phone: '+56900000000', raw_message: 'ZZTEST fin', message_type: 'end', review_status: 'pending' });
+		if (wa.error) throw wa.error;
 	});
 
 	afterAll(async () => {
 		const ids = Object.values(ot).filter(Boolean);
 		if (ids.length === 0) return;
-		for (const t of ['ot_cost_lines', 'ot_stage_reports', 'ot_machine_schedule', 'ot_status_history', 'ot_approvals', 'domain_events']) await db.from(t).delete().in('ot_id', ids);
+		for (const t of ['ot_cost_lines', 'ot_stage_reports', 'ot_machine_schedule', 'ot_status_history', 'ot_approvals', 'domain_events', 'capture_events', 'whatsapp_production_logs']) await db.from(t).delete().in('ot_id', ids);
 		await db.from('ots').delete().in('id', ids);
 	});
 
@@ -105,7 +113,7 @@ describe.skipIf(!hayStack)('una OT cancelada sale de las listas activas (base lo
 		['Pasadas abiertas', () => call(import('@/app/api/ots/open-passes/route'), 'GET', '/api/ots/open-passes')],
 		['Cumplimiento', () => call(import('@/app/api/ots/fulfillment/route'), 'GET', '/api/ots/fulfillment')],
 		['Bandeja', () => call(import('@/app/api/inbox/route'), 'GET', '/api/inbox')],
-		['Actividad de máquinas', () => call(import('@/app/api/machines/activity/route'), 'GET', '/api/machines/activity')],
+		['Hora de prensa', () => call(import('@/app/api/analytics/press-hour/route'), 'GET', '/api/analytics/press-hour')],
 		['Resumen', () => call(import('@/app/api/analytics/resumen/route'), 'GET', '/api/analytics/resumen')],
 		['Alertas de costo', () => call(import('@/app/api/cost-alerts/route'), 'GET', '/api/cost-alerts')],
 		['Tablero (/api/ots)', () => call(import('@/app/api/ots/route'), 'GET', '/api/ots?board=true')],
@@ -126,7 +134,50 @@ describe.skipIf(!hayStack)('una OT cancelada sale de las listas activas (base lo
 		expect(row.cancelled).toBe(true);
 		expect(row.cancel_reason).toContain('se retiró');
 		expect(row.revenue).toBe(0);
-		expect(row.actual_cost).toBe(1_200_000);
+		expect(row.actual_cost).toBe(1_220_000); // tercerizado 1.200.000 + mano de obra 2 × 10.000
+	});
+
+	// La actividad de máquinas sólo devuelve conteos: se compara el «activas
+	// ahora» de la máquina de prueba con lo que dice la base sin canceladas.
+	it('Actividad de máquinas: la OT cancelada no cuenta como activa en su máquina', async () => {
+		const prod = ['guillotine_first_cut', 'offset_printing', 'digital_printing', 'die_cutting', 'guillotine_final_cut', 'workshop', 'workshop_revision'];
+		const { count } = await db.from('ots').select('id', { count: 'exact', head: true }).eq('assigned_machine_id', machineId).in('status', prod).is('cancelled_at', null);
+		const r = await call(import('@/app/api/machines/activity/route'), 'GET', '/api/machines/activity');
+		expect(r.status).toBe(200);
+		const row = (r.json.machines as J[]).find((m) => m.machine_id === machineId)!;
+		expect(row.current_active).toBe(count ?? 0);
+	});
+
+	it('Planta en vivo: la máquina no muestra la OT cancelada como su trabajo actual', async () => {
+		const { data, error } = await db.from('planta_live').select('machine_id, active_ot').eq('machine_id', machineId).single();
+		expect(error).toBeNull();
+		expect((data as J).active_ot?.id ?? null).not.toBe(ot.prod);
+	});
+
+	it('Mano de obra: la OT cancelada aparece con ingreso $0 y marcada', async () => {
+		const r = await call(import('@/app/api/analytics/labor-margin/route'), 'GET', `/api/analytics/labor-margin?ot_id=${ot.prod}`);
+		expect(r.status).toBe(200);
+		const row = (r.json.rows as J[]).find((x) => x.ot_id === ot.prod)!;
+		expect(row.total_labor_cost).toBe(20_000);
+		expect(row.revenue).toBe(0);
+		expect(row.cancelled).toBe(true);
+	});
+
+	it('Capturas: el parte de una OT cancelada llega marcado «cancelada» con el motivo', async () => {
+		const r = await call(import('@/app/api/captures/route'), 'GET', '/api/captures?status=pending');
+		expect(r.status).toBe(200);
+		const row = (r.json.data as J[]).find((x) => x.ot_id === ot.prod)!;
+		expect(row.ot_cancelled).toBe(true);
+		expect(row.ot_cancel_reason).toContain('se retiró');
+		expect((r.json.data as J[]).filter((x) => x.ot_id !== ot.prod).every((x) => x.ot_cancelled === false)).toBe(true);
+	});
+
+	it('WhatsApp: el parte por revisar de una OT cancelada llega marcado «cancelada»', async () => {
+		const r = await call(import('@/app/api/whatsapp/logs/route'), 'GET', '/api/whatsapp/logs?status=pending&type=end&limit=50');
+		expect(r.status).toBe(200);
+		const row = (r.json.data as J[]).find((x) => x.ot_id === ot.prod)!;
+		expect(row.ot_cancelled).toBe(true);
+		expect(row.ot_cancel_reason).toContain('se retiró');
 	});
 
 	it('Escanear: no saca papel para una OT cancelada', async () => {

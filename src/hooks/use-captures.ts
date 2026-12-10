@@ -13,6 +13,9 @@ export interface CaptureEvent {
   operator_phone: string | null;
   ot_id: string | null;
   ot_number: string | null;
+  /** La OT del parte está cancelada (B9): se puede aprobar, pero se avisa. */
+  ot_cancelled?: boolean;
+  ot_cancel_reason?: string | null;
   item_id: string | null;
   quantity: number | null;
   unit: string | null;

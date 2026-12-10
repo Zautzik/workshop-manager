@@ -3,6 +3,7 @@ import { isAuthError, requireAuth } from '@/lib/api-middleware';
 import { supabaseAdmin } from '@/integrations/supabase/server';
 import { fetchAll } from '@/lib/fetch-all';
 import { Constants } from '@/integrations/supabase/types';
+import { cancelledOts, flagCancelled } from '@/lib/ot-cancelled';
 
 export const dynamic = 'force-dynamic';
 
@@ -65,5 +66,14 @@ export async function GET(req: NextRequest) {
     truncated,
   };
 
-  return NextResponse.json({ data: data ?? [], counts });
+  // Un parte de una OT cancelada se puede aprobar (costos tardíos), pero
+  // llega marcado para que quien revisa lo sepa (B9).
+  let rowsOut;
+  try {
+    rowsOut = flagCancelled(data ?? [], await cancelledOts(supabaseAdmin));
+  } catch (e) {
+    return NextResponse.json({ error: (e as Error).message }, { status: 500 });
+  }
+
+  return NextResponse.json({ data: rowsOut, counts });
 }

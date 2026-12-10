@@ -119,7 +119,7 @@ describe.skipIf(!hayStack)('cierre desde la etiqueta y visto bueno del superviso
 				.insert({
 					name: `${marca} ${nombre}`,
 					type: 'offset_printer',
-					usage_unit: 'pliegos',
+					usage_unit: 'impressions',
 					usage_counter: contador,
 					is_active: true,
 				} as never)
@@ -258,7 +258,10 @@ describe.skipIf(!hayStack)('cierre desde la etiqueta y visto bueno del superviso
 			.select('next_maintenance_date, last_maintenance_date, last_maintenance_usage')
 			.eq('id', id)
 			.single();
-		return data as unknown as Record<string, any>;
+		const p = data as unknown as Record<string, any>;
+		// La columna es timestamptz: se compara solo el día.
+		if (typeof p?.next_maintenance_date === 'string') p.next_maintenance_date = p.next_maintenance_date.slice(0, 10);
+		return p;
 	};
 
 	/* ── Lo que ve el operario ──────────────────────────────────────────── */

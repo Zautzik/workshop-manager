@@ -30,6 +30,11 @@ export function ReviewCard({
               OT-{log.ot_number}
             </Badge>
             <StatusBadge status={log.review_status} />
+            {log.ot_cancelled && (
+              <Badge variant="destructive" title={log.ot_cancel_reason ?? undefined}>
+                OT cancelada
+              </Badge>
+            )}
             {parsedData?.confidence !== undefined && (
               <ConfidenceBadge confidence={parsedData.confidence} />
             )}

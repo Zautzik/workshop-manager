@@ -122,7 +122,7 @@ describe.skipIf(!hayStack)('rutas de lectura contra la base local', () => {
     };
 
     it('active=true trae TODAS las OT en curso, sin tope', async () => {
-      const { count } = await db.from('ots').select('id', { count: 'exact', head: true }).neq('status', 'completed');
+      const { count } = await db.from('ots').select('id', { count: 'exact', head: true }).neq('status', 'completed').is('cancelled_at', null);
       const r = await call('active=true');
       expect(r.status).toBe(200);
       expect(r.json.data.length).toBe(count);

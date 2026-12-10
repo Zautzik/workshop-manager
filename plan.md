@@ -26,8 +26,8 @@ Every step lists a *Done when* — the check that proves it, not "looks done".
 - Works on phone, laptop and wide screens; `npm run qa:layout` checks it (228
   page loads, 0 failures). Phone planning: heat map / now-next / risk + stage panel.
 - 223 migrations; every one up to `20261201120000` is applied to the cloud and
-  recorded in its history. `20261202120000` (Planta live hides cancelled OTs,
-  B9) is approved and goes up once its tests pass locally.
+  recorded in its history. `20261202120000` (Planta live hides cancelled OTs, B9) is applied locally;
+  its cloud push is approved and follows this commit.
 - A restore is tested (E2: 401 s, identical to the cloud) and a production
   database can be built from a reviewed baseline (C1, rehearsed identical).
 - Every role has been measured at both doors — API and database — and the
@@ -65,6 +65,152 @@ Phase A's owner decisions are still open.
 ## Phase A — Owner decisions and inputs (start now; they gate the rest)
 
 These cannot be answered from code. Each one blocks a later step.
+
+**Answers from the owner Q&A (2026-12-04)** — supersede the table where they differ:
+- **Scope (A2):** build everything; roll out in three stages — **1. Inventory →
+  2. Programming → 3. Full workshop.**
+- **Date (A2):** no deadline. Each stage starts when the previous one passes its
+  exit test (stage 1: app stock matches the physical count within ±2% per paper,
+  three weeks running — to be confirmed).
+- **Stage 1, paper leaving the warehouse:** the **bodega person** records each
+  withdrawal — lot, quantity and the paper OT number. Dev to do: a dedicated
+  movement type «salida a OT externa» so these are not mixed with real losses
+  (`adjustment_out`) in the waste/adjustment reports; the OT number goes in
+  `reference_code` so stage 3 can link them later.
+- **Accounts (A4):** one account per person, no shared accounts. Stage 1 names
+  and roles still to come from the owner.
+- **Opening stock (D2/D4):** one full physical count on a weekend with no
+  withdrawals. One opening lot per paper type at the last purchase price
+  (marked as opening value); real per-pallet lots from the first receipt after
+  day zero. Dev to do: a count sheet from the paper catalogue with each
+  paper's unit printed; load with Inventario → Importar.
+- **Hosting (A1, C1–C2):** all development first, on staging and local; the
+  owner buys Supabase Pro + Vercel Pro once it is built, before the count
+  weekend, and the production project is created then.
+- **Stage 1 exit test:** three consecutive weeks where the weekly count matches
+  the app within ±2% **per paper type** and no withdrawal is missing. Weekly
+  count covers the ~20 papers that move most; the rest every two weeks. Each
+  difference over 2% gets a one-line written explanation before the week
+  counts.
+- **Off-site backup (E1):** the owner's in-house servers keep it, unencrypted
+  (owner's call; access limited to the server's admins). A nightly scheduled
+  task on the server pulls a dump (schema + data + migration history); keep 7
+  daily, 4 weekly, 12 monthly; the weekly health check reports the newest
+  copy's age. Pending: the server's operating system.
+- **Alerts (G1/G2):** all admin users, by in-app notification (the bell).
+  Caveat: when the app itself is down it cannot notify — downtime needs a
+  channel outside the app (see Q&A note).
+- **Paper catalogue:** one item per material + grammage + stocked sheet size
+  **+ supplier** (owner chose B). A lot = one delivery from one supplier at one
+  point in time. Consequences: the count sheet and the ±2% test are per
+  supplier-specific item; a quote picks a supplier-specific paper. Dev to do: a
+  grouped view «stock por papel, todos los proveedores» so total stock of one
+  paper is still one number.
+- **Bodega + purchasing role:** a new role **«Abastecimiento»** (`abastecimiento`):
+  receive, withdraw (incl. to external OT), count, lots, Escanear, purchase
+  orders and supplier invoices. Sees purchase money (supplier prices, OC
+  totals, supplier invoices); does NOT see quotes, OT costs, margins or sales
+  invoices. Count differences become stock adjustments only after an admin
+  approves them (recommended option; owner answered «all above»). Dev to do
+  before day zero: enum migration, routes, navigation, role matrix, B4 probes.
+- **Purchasing reports:** owner wants complete purchase reports made easy,
+  including complex ones (predictive purchasing; e.g. couché 130 consumed vs
+  bought over 6 months). **Decided: B + C + D** — a report builder, questions
+  in plain Spanish, and export (Excel / BI). No per-query cloud AI credits:
+  the owner wants a **local LLM on the in-house servers**, used for report
+  questions AND WhatsApp intake/interpretation. Design notes: the LLM fills in
+  the report builder's fields (paper, measure, period, grouping) and the
+  builder runs the query — the model never writes free SQL nor does the
+  arithmetic; WhatsApp keeps the tested rule-based parser as the first pass
+  and the LLM handles what it cannot read, still through the single review
+  door; the in-house server pulls work from a queue (no inbound ports), and if
+  it is down intake degrades to the rule parser. The stage 1 count check stays
+  a built-in screen (part of counting, not a report). Pending: server
+  hardware (see Q&A 13).
+- **Local LLM hardware (Q13):** quality over speed. Run the **largest model the
+  server's RAM can hold**, on the CPU for now (slow is accepted); the owner
+  upgrades the GPU over time. Cost/benefit (2026-12-10): a GPU does not pay
+  back vs. per-query cloud at expected volume (4–7 years), so the case is
+  control and privacy, not savings. Consequences: report questions and
+  WhatsApp interpretation run as queued jobs that finish in minutes and
+  notify through the bell; candidate models are still compared on the 450
+  seed reports with known answers before choosing — biggest is not
+  automatically best on the shop's Spanish. Pending: each server's OS, RAM,
+  form factor (rack/tower) — RAM sets the largest model.
+- **Stage 2 scope (Q14):** **quotes + OTs + planning** together. Sales quote
+  only NEW jobs in the app from a set date; jobs already in progress enter as
+  OTs at their current stage. From stage 2, bodega withdraws against the real
+  OT (the external-OT movement retires). Proposed exit test: 2–3 weeks where
+  every new job enters as quote → OT, the Gantt is the plan the supervisor
+  follows (checked daily against what ran), and stage 1's stock test keeps
+  passing.
+- **Planta shifts (Q15):** automatic weekly top-up to 4 weeks ahead (honours
+  approved leave and manual edits, never overwrites) + a Monday bell to
+  supervisors to review. The owner's model is simple and is exactly the
+  engine's rule: **two plant-wide teams, A and B, swap morning ⇄ evening every
+  Monday.** Production gets ONE rotation «Planta: Equipo A / Equipo B» (each
+  person = team + machine), not the four per-machine rotations of the seed.
+  Dev to do: make that the default setup in Rotaciones and hide the
+  three-team/night variants behind «avanzado».
+- **Who works which machine (Q16):** mixed. Press/guillotine operators are
+  fixed to their machine. The **digital printer operator also runs the
+  polylaminadora**, and the manual **Taller** is highly cross-functional.
+  Design: a person can belong to a **cell** (a group of machines — e.g.
+  «Digital + Polylaminadora», «Taller»); their shift's labour is split across
+  the cell's jobs by machine hours. Totals stay exact; only the per-job split
+  is approximate. Daily reassignment remains available for exceptions. Dev to
+  do: cells in Planta and in labour-from-shifts (today a person maps to one
+  machine), with tests.
+- **Lunch (A5, Q17):** lunch is **paid**; machines are kept running when
+  possible but **usually stop**. So machine capacity (Gantt) keeps subtracting
+  the lunch window, while labour pays the whole shift. The paid lunch hour has
+  no job to land on: charge productive hours at a **loaded rate** (hourly cost
+  × paid hours ÷ productive hours) so job costs carry the full payroll. Dev to
+  do: `labor-from-shifts.ts` subtracts colación today; switch to the loaded
+  rate, check `calculate_monthly_payroll` pays the lunch, tests for both.
+  Exact shift times (start, end, lunch window) still to confirm at setup.
+- **WhatsApp number (A7, Q18):** the shop's **current** number, via Meta's
+  «coexistence» (Business app + Cloud API on one number). Conditions: it must
+  be a WhatsApp **Business** app number (not personal) and be accepted by
+  Meta; the phone must stay active (≈14 days idle disconnects the API);
+  groups/calls stay app-only. Dev to do (blocking for stage 3): an
+  **employee-only gate** — messages from phones not registered to an employee
+  are ignored and not stored (customers and suppliers write to this number),
+  and the app never auto-replies to a non-employee. Today unknown senders are
+  logged with no operator, which would capture customer chats.
+- **Downtime procedure (A6, Q19) — all four defaults accepted:** (1) new OTs
+  take numbers from a **reserved block** (e.g. 99001–99050) kept on a card at
+  the supervisor's desk, entered later with that exact number — dev to do:
+  reserve the block so the normal sequence never reaches it; (2) shop-floor
+  reports keep going by WhatsApp (Meta queues and redelivers; B3 dedupes);
+  paper «parte de emergencia» only if the internet is down too; (3) the
+  supervisor on duty tells the operators once an admin confirms the alert;
+  (4) the shop runs one full working day without the app — print the next
+  day's Hoja de Producción at the end of each shift (F6).
+- **Quick-fire round (Q20):** (1) system emails go out from the **owner's own
+  gonsa.cl mailbox** (owner's choice); app address proposed `app.gonsa.cl` —
+  needs SPF/DKIM for the sending service, and replies land in the owner's
+  inbox. (2) **Nubox: parallel accounting** — invoices keep being issued in
+  Nubox; the app's invoicing runs alongside for comparison until it proves
+  itself, then the integration is switched on with a numbering cut-over
+  checklist. (3) GitHub CI runs typecheck, lint and unit tests with
+  placeholder settings, no real keys; the database test files run locally
+  before each release. (4) Stage 3 parallel run: **2 weeks**, current system
+  and app side by side; pass = no lost report, cost per OT within 5% of the
+  paper version, stock still within the 2% count. (5) The two August
+  WhatsApp reports and two stale open passes on staging: explained to the
+  owner, decision pending.
+- **Local model (follow-up, 2026-12-10):** the owner wants the **best open
+  model available**, regardless of server specs, upgrading hardware over time.
+  As of December 2026 most leaderboards put Moonshot's Kimi K3.1 Pro first
+  among open-weight models (rankings disagree; to re-verify at install on
+  Artificial Analysis / Hugging Face, and confirm downloadable weights and a
+  commercial-use licence). Frontier open models are ~1T-parameter
+  mixture-of-experts needing hundreds of GB of memory, so the app is built
+  model-agnostic (one standard interface) and runs the best model that loads
+  on the hardware of the day; the 450-report test set decides between
+  candidates. The owner creates **user accounts, the paper catalogue/opening
+  inventory and purchase history** manually.
 
 | # | Decision / input | Why it matters | Blocks |
 | --- | --- | --- | --- |
@@ -204,7 +350,7 @@ old code, 11 of those fail. **Not covered:** `planta_live` (a view — needs a
 migration); machine activity (fixed, but the test cannot see it); WhatsApp
 reports for a cancelled OT still land in review without a «cancelada» flag;
 search and the reporting snapshots/trends views were not reviewed.
-*Status 2026-12-02 (leftovers):* code written, ⏳ tests waiting for Docker.
+*Status 2026-12-10 (leftovers):* ✅ done — 6 new tests red on the old code, green on the fix; migration on the cloud.
 WhatsApp reports for a cancelled OT are **flagged, not hidden** — red
 «OT cancelada» badge in Capturas and on the WhatsApp dashboard, and a warning
 with the reason when reviewing — because a cancelled OT still accepts late
@@ -587,6 +733,7 @@ Ordered by value to the shop.
 | 2026-12-02 | Payroll migration on the cloud; October run once there (read-only, rolled back): 28 people, gross = sum of parts | 3a4af11 |
 | 2026-12-02 | Owner: the vendedor may see costs (B4 decision closed) | (this commit) |
 | 2026-12-02 | B9 leftovers written (flag in review, `planta_live`, press-hour, labour, snapshot); tests wait for Docker | (this commit) |
+| 2026-12-10 | B9 leftovers tested (6 red→green) and committed; 2 stale integration fixtures fixed (label closure ran for the first time since October) | (this commit) |
 | 2026-12-02 | README, NOTES (§23–§26), MASTERCLASS and this plan brought up to date | (this commit) |
 | 2026-11-28 | PR #3: WhatsApp claim before processing; master merged (owner settled the key scheme and both bodega layers); OT cancel, rollback reversal, split lineage. Migrations `20261115120000` (recorded) and `20261128120000` (renamed from a duplicate version) on the cloud | fe6349a |
 | 2026-11-28 | README, NOTES (§15–§22), MASTERCLASS and this plan brought up to date | 6d1bcc6 |
