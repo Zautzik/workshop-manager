@@ -21,7 +21,7 @@ export interface PreviewRow extends ParsedInventoryRow {
  * un JSON que pasó por el navegador.
  */
 export async function POST(req: NextRequest) {
-  const auth = await requireAuth(['admin', 'supervisor', 'manager']);
+  const auth = await requireAuth(['admin', 'supervisor', 'manager', 'abastecimiento']);
   if (isAuthError(auth)) return auth;
 
   try {

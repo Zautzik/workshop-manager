@@ -65,7 +65,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAuth(['admin', 'supervisor', 'manager']);
+  const auth = await requireAuth(['admin', 'supervisor', 'manager', 'abastecimiento']);
   if (isAuthError(auth)) return auth;
 
   try {
@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const auth = await requireAuth(['admin', 'supervisor', 'manager']);
+  const auth = await requireAuth(['admin', 'supervisor', 'manager', 'abastecimiento']);
   if (isAuthError(auth)) return auth;
 
   const { searchParams } = new URL(req.url);

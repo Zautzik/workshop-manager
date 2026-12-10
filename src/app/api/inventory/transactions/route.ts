@@ -7,6 +7,16 @@ import { MOVEMENT_TYPE_CODE_VALUES } from '@/types/movement-type-code';
 
 export const dynamic = 'force-dynamic';
 
+/** Movimientos que sacan stock de un lote: necesitan el lote y no pueden dejarlo negativo. */
+const OUT_TYPES = new Set<string>(['consumption', 'adjustment_out', 'issue_external_ot']);
+
+/**
+ * Un ajuste puede hacer desaparecer un faltante. El dueño decidió (Q&A
+ * 2026-12-04) que quien compra y guarda el papel no lo corrija solo: las
+ * diferencias de conteo pasan a ajuste cuando un admin las aprueba.
+ */
+const ADJUSTMENTS = new Set<string>(['adjustment_in', 'adjustment_out']);
+
 /**
  * Stock movements — the single writer of lot availability (a DB trigger applies
  * each transaction to its lot). Was browser-direct; now gated and validated.
@@ -26,20 +36,32 @@ const TxSchema = z
     notes: z.string().max(2000).nullable().optional(),
   })
   .refine(
-    (tx) => (tx.tx_type !== 'consumption' && tx.tx_type !== 'adjustment_out') || !!tx.lot_id,
+    (tx) => !OUT_TYPES.has(tx.tx_type) || !!tx.lot_id,
     {
       // `lot_id` era opcional acá, pero el trigger que escribe
       // `inventory_lots.quantity_available` lo exige sin condición para un
       // retiro -- sin él, el movimiento se guardaba en el ledger y el stock
       // agregado nunca bajaba, un 500 crudo en inglés en vez de este 400.
       // Encontrado en vivo (auditoría 2026-08-30).
-      message: 'Un consumo o ajuste de salida debe indicar de qué lote sale, para poder descontarlo.',
+      message: 'Un consumo, retiro o ajuste de salida debe indicar de qué lote sale, para poder descontarlo.',
       path: ['lot_id'],
     },
-  );
+  )
+  // Retiro para OT externa (etapa 1): la OT es de papel, así que su número es
+  // lo único que liga el papel al trabajo. Sin él, el retiro no se distingue
+  // de una pérdida. Y si la OT ya existe en la app, el movimiento correcto es
+  // un consumo, que además carga el costo a la OT.
+  .refine((tx) => tx.tx_type !== 'issue_external_ot' || !!tx.reference_code?.trim(), {
+    message: 'Un retiro para OT externa debe indicar el número de la OT de papel.',
+    path: ['reference_code'],
+  })
+  .refine((tx) => tx.tx_type !== 'issue_external_ot' || !tx.work_order_id, {
+    message: 'Esta OT existe en la app: regístralo como consumo de la OT, no como retiro externo.',
+    path: ['work_order_id'],
+  });
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAuth(['admin', 'supervisor', 'manager']);
+  const auth = await requireAuth(['admin', 'supervisor', 'manager', 'abastecimiento']);
   if (isAuthError(auth)) return auth;
 
   const userId = typeof auth === 'object' && 'id' in auth ? auth.id : null;
@@ -54,6 +76,13 @@ export async function POST(req: NextRequest) {
     }
 
     const tx = parsed.data;
+
+    if (auth.role === 'abastecimiento' && ADJUSTMENTS.has(tx.tx_type)) {
+      return NextResponse.json(
+        { error: 'Un ajuste de stock lo aprueba un administrador. Registra el conteo y un admin aprueba la diferencia.' },
+        { status: 403 },
+      );
+    }
 
     // Si este tipo exige OT lo dice `movement_types`, no un `=== 'consumption'`
     // hardcodeado — el mismo dato que ya usa el trigger para saber si suma o
@@ -78,7 +107,7 @@ export async function POST(req: NextRequest) {
 
     // Don't let a consumption drive a lot negative — the plant can't consume
     // material it doesn't have, and a negative balance corrupts costing.
-    if ((tx.tx_type === 'consumption' || tx.tx_type === 'adjustment_out') && tx.lot_id) {
+    if (OUT_TYPES.has(tx.tx_type) && tx.lot_id) {
       const { data: lot } = await supabaseAdmin
         .from('inventory_lots')
         .select('quantity_available, lot_number')
@@ -104,7 +133,7 @@ export async function POST(req: NextRequest) {
         quantity: tx.quantity,
         unit_cost: tx.unit_cost ?? null,
         work_order_id: tx.work_order_id ?? null,
-        reference_code: tx.reference_code ?? null,
+        reference_code: tx.reference_code?.trim() || null,
         notes: tx.notes ?? null,
         created_by: userId,
       })

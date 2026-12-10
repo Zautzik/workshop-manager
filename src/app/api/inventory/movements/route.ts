@@ -31,7 +31,7 @@ export const dynamic = 'force-dynamic';
  * y callarse sería exactamente lo que `fetch-all.ts` existe para evitar.
  */
 export async function GET(_req: NextRequest) {
-	const auth = await requireAuth(['admin', 'manager', 'supervisor', 'technician']);
+	const auth = await requireAuth(['admin', 'manager', 'supervisor', 'technician', 'abastecimiento']);
 	if (isAuthError(auth)) return auth;
 
 	try {

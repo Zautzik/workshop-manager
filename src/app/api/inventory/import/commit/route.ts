@@ -17,7 +17,7 @@ const MAX_SIZE = 10 * 1024 * 1024;
  * no algo que este importador deba adivinar en silencio.
  */
 export async function POST(req: NextRequest) {
-  const auth = await requireAuth(['admin', 'supervisor', 'manager']);
+  const auth = await requireAuth(['admin', 'supervisor', 'manager', 'abastecimiento']);
   if (isAuthError(auth)) return auth;
 
   try {

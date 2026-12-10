@@ -72,12 +72,12 @@ Lo que el navegador puede hacer directo contra la base (la otra puerta) se mide 
 | `/operaciones` | según el menú (navigation.ts) |
 | `/operaciones/calendar` | admin, supervisor, manager, hr_manager |
 | `/operaciones/captures` | admin, manager, supervisor |
-| `/operaciones/compras` | admin, manager, supervisor |
+| `/operaciones/compras` | admin, manager, supervisor, abastecimiento |
 | `/operaciones/escanear` | admin, manager, supervisor, technician |
 | `/operaciones/hoja-produccion` | admin, supervisor, manager |
-| `/operaciones/inventario` | admin, manager, supervisor |
+| `/operaciones/inventario` | admin, manager, supervisor, abastecimiento |
 | `/operaciones/kanban` | admin, supervisor, manager |
-| `/operaciones/lotes` | → /operaciones/inventario (admin, manager, supervisor) |
+| `/operaciones/lotes` | → /operaciones/inventario (admin, manager, supervisor, abastecimiento) |
 | `/operaciones/ordenes-en-proceso` | admin, supervisor, manager |
 | `/operaciones/planta` | admin, supervisor, manager |
 | `/operaciones/pre-prensa` | admin, supervisor, manager |
@@ -107,7 +107,7 @@ Lo que el navegador puede hacer directo contra la base (la otra puerta) se mide 
 | `/api/access/permission-templates` | PATCH | admin, hr_manager |
 | `/api/access/permission-templates` | POST | admin, hr_manager |
 | `/api/admin/diagnostics` | GET | admin |
-| `/api/admin/movement-types` | GET | admin, manager, supervisor |
+| `/api/admin/movement-types` | GET | admin, manager, supervisor, abastecimiento |
 | `/api/admin/movement-types/[code]` | PATCH | admin |
 | `/api/admin/role-transitions` | GET | admin |
 | `/api/admin/role-transitions` | PUT | admin |
@@ -182,27 +182,27 @@ Lo que el navegador puede hacer directo contra la base (la otra puerta) se mide 
 | `/api/integrations/connectors` | GET | admin, manager, supervisor |
 | `/api/integrations/connectors` | PATCH | admin |
 | `/api/integrations/connectors` | POST | admin |
-| `/api/inventory/import/commit` | POST | admin, supervisor, manager |
-| `/api/inventory/import/preview` | POST | admin, supervisor, manager |
+| `/api/inventory/import/commit` | POST | admin, supervisor, manager, abastecimiento |
+| `/api/inventory/import/preview` | POST | admin, supervisor, manager, abastecimiento |
 | `/api/inventory/items` | DELETE | admin, manager |
 | `/api/inventory/items` | GET | todos los roles |
-| `/api/inventory/items` | PATCH | admin, supervisor, manager |
-| `/api/inventory/items` | POST | admin, supervisor, manager |
-| `/api/inventory/levels` | GET | admin, manager, supervisor, technician |
-| `/api/inventory/lots` | GET | admin, manager, supervisor, technician |
-| `/api/inventory/lots` | POST | admin, supervisor, manager |
-| `/api/inventory/low-stock` | GET | admin, manager, supervisor, technician |
+| `/api/inventory/items` | PATCH | admin, supervisor, manager, abastecimiento |
+| `/api/inventory/items` | POST | admin, supervisor, manager, abastecimiento |
+| `/api/inventory/levels` | GET | admin, manager, supervisor, technician, abastecimiento |
+| `/api/inventory/lots` | GET | admin, manager, supervisor, technician, abastecimiento |
+| `/api/inventory/lots` | POST | admin, supervisor, manager, abastecimiento |
+| `/api/inventory/low-stock` | GET | admin, manager, supervisor, technician, abastecimiento |
 | `/api/inventory/material-cost` | GET | admin, manager, supervisor, vendedor |
-| `/api/inventory/movements` | GET | admin, manager, supervisor, technician |
-| `/api/inventory/reconciliation` | GET | admin, manager, supervisor |
-| `/api/inventory/reconciliation` | POST | admin, manager, supervisor |
+| `/api/inventory/movements` | GET | admin, manager, supervisor, technician, abastecimiento |
+| `/api/inventory/reconciliation` | GET | admin, manager, supervisor, abastecimiento |
+| `/api/inventory/reconciliation` | POST | admin, manager, supervisor, abastecimiento |
 | `/api/inventory/similar` | GET | admin, manager, supervisor, vendedor |
 | `/api/inventory/stock` | GET | todos los roles |
-| `/api/inventory/transactions` | POST | admin, supervisor, manager |
+| `/api/inventory/transactions` | POST | admin, supervisor, manager, abastecimiento |
 | `/api/leave-requests` | GET | admin, hr_manager, supervisor |
 | `/api/leave-requests` | POST | admin, hr_manager, supervisor |
-| `/api/lots/[id]` | GET | admin, manager, supervisor, technician |
-| `/api/lots/[id]` | PATCH | admin, manager, supervisor |
+| `/api/lots/[id]` | GET | admin, manager, supervisor, technician, abastecimiento |
+| `/api/lots/[id]` | PATCH | admin, manager, supervisor, abastecimiento |
 | `/api/lots/reserve` | DELETE | admin, manager, supervisor |
 | `/api/lots/reserve` | POST | admin, manager, supervisor, vendedor |
 | `/api/lots/scan` | POST | admin, manager, supervisor, technician |
@@ -305,16 +305,16 @@ Lo que el navegador puede hacer directo contra la base (la otra puerta) se mide 
 | `/api/ots/pre-press` | GET | admin, manager, supervisor |
 | `/api/planificacion` | GET | supervisor, admin, manager |
 | `/api/planta/live` | GET | admin, manager, supervisor, technician |
-| `/api/purchases` | GET | admin, manager, supervisor |
-| `/api/purchases` | POST | admin, manager, supervisor |
-| `/api/purchases/[id]` | DELETE | admin, manager, supervisor |
-| `/api/purchases/[id]` | GET | admin, manager, supervisor |
-| `/api/purchases/[id]` | PATCH | admin, manager, supervisor |
-| `/api/purchases/[id]/invoices` | GET | admin, manager, supervisor |
-| `/api/purchases/[id]/invoices` | POST | admin, manager, supervisor |
-| `/api/purchases/[id]/invoices/[invoiceId]` | PATCH | admin, manager, supervisor |
-| `/api/purchases/[id]/issue` | POST | admin, manager, supervisor |
-| `/api/purchases/[id]/receive` | POST | admin, manager, supervisor |
+| `/api/purchases` | GET | admin, manager, supervisor, abastecimiento |
+| `/api/purchases` | POST | admin, manager, supervisor, abastecimiento |
+| `/api/purchases/[id]` | DELETE | admin, manager, supervisor, abastecimiento |
+| `/api/purchases/[id]` | GET | admin, manager, supervisor, abastecimiento |
+| `/api/purchases/[id]` | PATCH | admin, manager, supervisor, abastecimiento |
+| `/api/purchases/[id]/invoices` | GET | admin, manager, supervisor, abastecimiento |
+| `/api/purchases/[id]/invoices` | POST | admin, manager, supervisor, abastecimiento |
+| `/api/purchases/[id]/invoices/[invoiceId]` | PATCH | admin, manager, supervisor, abastecimiento |
+| `/api/purchases/[id]/issue` | POST | admin, manager, supervisor, abastecimiento |
+| `/api/purchases/[id]/receive` | POST | admin, manager, supervisor, abastecimiento |
 | `/api/purchases/[id]/void` | POST | admin, manager |
 | `/api/reads/[name]` | GET | todos los roles |
 | `/api/recall` | GET | admin, manager, supervisor |
@@ -360,10 +360,10 @@ Lo que el navegador puede hacer directo contra la base (la otra puerta) se mide 
 | `/api/skills/worker-qualifications` | GET | todos los roles |
 | `/api/supplier-categories` | GET | todos los roles |
 | `/api/supplier-categories` | POST | admin, manager, supervisor |
-| `/api/suppliers` | DELETE | admin, manager, supervisor |
-| `/api/suppliers` | GET | admin, manager, supervisor |
-| `/api/suppliers` | PATCH | admin, manager, supervisor |
-| `/api/suppliers` | POST | admin, manager, supervisor |
+| `/api/suppliers` | DELETE | admin, manager, supervisor, abastecimiento |
+| `/api/suppliers` | GET | admin, manager, supervisor, abastecimiento |
+| `/api/suppliers` | PATCH | admin, manager, supervisor, abastecimiento |
+| `/api/suppliers` | POST | admin, manager, supervisor, abastecimiento |
 | `/api/track/[token]` | GET | pública (token o firma) |
 | `/api/track/[token]/approval` | POST | pública (token o firma) |
 | `/api/training/articles` | GET | todos los roles |

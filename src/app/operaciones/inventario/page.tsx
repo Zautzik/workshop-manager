@@ -8,7 +8,7 @@ import { PageShell } from '@/components/layout/PageShell';
 
 export default function InventoryPage() {
   return (
-    <ProtectedRoute allowedRoles={['admin', 'manager', 'supervisor']}>
+    <ProtectedRoute allowedRoles={['admin', 'manager', 'supervisor', 'abastecimiento']}>
       <PageShell>
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-foreground">Inventario</h1>

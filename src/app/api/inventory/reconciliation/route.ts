@@ -10,7 +10,7 @@ import { supabaseAdmin } from '@/integrations/supabase/server';
 // Supabase no trae la extensión — ver cron_status()). Esta ruta sólo la
 // muestra: no recalcula nada en cada carga de pantalla.
 export async function GET(_req: NextRequest) {
-  const auth = await requireAuth(['admin', 'manager', 'supervisor']);
+  const auth = await requireAuth(['admin', 'manager', 'supervisor', 'abastecimiento']);
   if (isAuthError(auth)) return auth;
 
   const { data, error } = await supabaseAdmin
@@ -39,7 +39,7 @@ export async function GET(_req: NextRequest) {
 // cuando pg_cron no está agendado en este plan (ver cron_status()) y nadie
 // quiere esperar hasta mañana para confirmar que el saldo cuadra.
 export async function POST(_req: NextRequest) {
-  const auth = await requireAuth(['admin', 'manager', 'supervisor']);
+  const auth = await requireAuth(['admin', 'manager', 'supervisor', 'abastecimiento']);
   if (isAuthError(auth)) return auth;
 
   const { data, error } = await supabaseAdmin.rpc('reconciliar_inventario' as never);

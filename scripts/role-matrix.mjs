@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const ROLES = ['admin', 'manager', 'supervisor', 'vendedor', 'technician', 'hr_manager'];
+const ROLES = ['admin', 'manager', 'supervisor', 'vendedor', 'technician', 'hr_manager', 'abastecimiento'];
 const ALL = 'todos los roles';
 const root = process.cwd();
 

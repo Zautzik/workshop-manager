@@ -44,6 +44,7 @@ import { ItemsTab } from './inventory/ItemsTab';
 import { LotsTab } from './inventory/LotsTab';
 import { TransactionsTab } from './inventory/TransactionsTab';
 import { CalculatorTab } from './inventory/CalculatorTab';
+import { isUsage } from '@/lib/stock-usage';
 import { ImportDialog } from './inventory/ImportDialog';
 import { ItemDialog, type ItemFormState } from './inventory/ItemDialog';
 import { LotDialog, type LotFormState } from './inventory/LotDialog';
@@ -60,9 +61,13 @@ const InventoryManagement = () => {
   const { role } = useAuth();
   const isAdmin = role === 'admin';
   const { data: movementTypes = [] } = useMovementTypes();
-  const txOptions = movementTypes.length > 0
-    ? movementTypes.filter((t) => t.active).map((t) => ({ value: t.code, label: t.label }))
-    : FALLBACK_TX_OPTIONS;
+  // Abastecimiento no ajusta stock por su cuenta: una diferencia de conteo la
+  // aprueba un admin (Q&A 2026-12-04). La API también lo rechaza.
+  const canAdjust = role !== 'abastecimiento';
+  const txOptions = (movementTypes.length > 0
+    ? movementTypes.filter((t) => t.active).map((t) => ({ value: t.code as string, label: t.label }))
+    : FALLBACK_TX_OPTIONS
+  ).filter((o) => canAdjust || !o.value.startsWith('adjustment_'));
   const txTypeLabel = movementTypes.length > 0
     ? Object.fromEntries(movementTypes.map((t) => [t.code, t.label]))
     : FALLBACK_TX_TYPE_LABEL;
@@ -123,10 +128,13 @@ const InventoryManagement = () => {
     quantity_available: 0,
   });
 
+  // En la etapa 1 las OT están en papel: lo normal de Abastecimiento es el
+  // retiro externo; ProtectedRoute monta esto con el rol ya cargado.
+  const defaultTxType = role === 'abastecimiento' ? 'issue_external_ot' : 'consumption';
   const [txForm, setTxForm] = useState<TxFormState>({
     item_id: '',
     lot_id: '',
-    tx_type: 'consumption',
+    tx_type: defaultTxType,
     quantity: 0,
     unit_cost: 0,
     work_order_id: '',
@@ -158,7 +166,7 @@ const InventoryManagement = () => {
     const cutoff = now - WINDOW_DAYS * 24 * 60 * 60 * 1000;
     const totals = new Map<string, number>();
     for (const tx of transactions) {
-      if (tx.tx_type !== 'consumption') continue;
+      if (!isUsage(tx.tx_type)) continue;
       const ts = new Date(tx.created_at).getTime();
       if (Number.isNaN(ts) || ts < cutoff) continue;
       totals.set(tx.item_id, (totals.get(tx.item_id) || 0) + Number(tx.quantity || 0));
@@ -202,7 +210,7 @@ const InventoryManagement = () => {
     const cutoff = now - WINDOW_DAYS * 24 * 60 * 60 * 1000;
     let consumptionValue = 0;
     for (const tx of transactions) {
-      if (tx.tx_type !== 'consumption') continue;
+      if (!isUsage(tx.tx_type)) continue;
       const ts = new Date(tx.created_at).getTime();
       if (Number.isNaN(ts) || ts < cutoff) continue;
       consumptionValue += Number(tx.estimated_total_cost || 0);
@@ -400,7 +408,7 @@ const InventoryManagement = () => {
     setTxForm({
       item_id: '',
       lot_id: '',
-      tx_type: 'consumption',
+      tx_type: defaultTxType,
       quantity: 0,
       unit_cost: 0,
       work_order_id: '',
@@ -538,14 +546,19 @@ const InventoryManagement = () => {
       return;
     }
 
+    if (txForm.tx_type === 'issue_external_ot' && !txForm.reference_code.trim()) {
+      toast.error('Indica el número de la OT de papel');
+      return;
+    }
+
     const payload = {
       item_id: txForm.item_id,
       lot_id: txForm.lot_id,
       tx_type: txForm.tx_type,
       quantity: Number(txForm.quantity),
       unit_cost: Number(txForm.unit_cost) > 0 ? Number(txForm.unit_cost) : null,
-      work_order_id: txForm.work_order_id || null,
-      reference_code: txForm.reference_code || null,
+      work_order_id: txForm.tx_type === 'issue_external_ot' ? null : txForm.work_order_id || null,
+      reference_code: txForm.reference_code.trim() || null,
       notes: txForm.notes || null,
     };
 

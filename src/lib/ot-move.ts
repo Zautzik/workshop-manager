@@ -440,7 +440,7 @@ export async function moveOT(input: MoveInput): Promise<MoveResult> {
 			...(fragment ? { split_from_ot_id: otId } : {}),
 			...(rollback && input.rollbackKind ? { rollback_kind: input.rollbackKind } : {}),
 			...(reversal ? { reversal } : {}),
-		} as unknown as Json,
+		} as unknown as NonNullable<Json>,
 	});
 	if (historyError) console.error('Error writing OT status history:', historyError);
 

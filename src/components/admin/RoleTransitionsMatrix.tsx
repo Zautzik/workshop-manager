@@ -34,6 +34,7 @@ const ROLE_LABEL: Record<AppRole, string> = {
 	hr_manager: 'RR.HH.',
 	technician: 'Técnico',
 	vendedor: 'Vendedor',
+	abastecimiento: 'Abastecimiento',
 };
 
 const STATUSES = OTStatusSchema.options;

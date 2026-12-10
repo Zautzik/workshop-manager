@@ -40,7 +40,7 @@ const LotSchema = z.object({
  * qué hay en ese pallet, y en bodega eso no pasa.
  */
 export async function GET(req: NextRequest) {
-  const auth = await requireAuth(['admin', 'manager', 'supervisor', 'technician']);
+  const auth = await requireAuth(['admin', 'manager', 'supervisor', 'technician', 'abastecimiento']);
   if (isAuthError(auth)) return auth;
 
   const q = req.nextUrl.searchParams;
@@ -92,7 +92,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAuth(['admin', 'supervisor', 'manager']);
+  const auth = await requireAuth(['admin', 'supervisor', 'manager', 'abastecimiento']);
   if (isAuthError(auth)) return auth;
 
   try {

@@ -95,6 +95,8 @@ const INTEGRATION_FILES = [
 	'src/__tests__/cancelar-retroceder-partir.test.ts',
 	// The monthly payroll function runs (it failed with an ambiguous column). Read only.
 	'src/__tests__/nomina-mensual.test.ts',
+	// Etapa 1: rol Abastecimiento y retiro para OT externa (Q&A 2026-12-04).
+	'src/__tests__/abastecimiento.test.ts',
 ];
 
 // --only=<file> runs one of them (npm run test:e2e).
@@ -109,7 +111,10 @@ if (only && files.length === 0) {
 const extra = process.argv.slice(2).filter((a) => !a.startsWith('--only='));
 const r = spawnSync(
 	npx,
-	['vitest', 'run', ...files, ...extra],
+	// One file at a time: they all write to the same local database, and in
+	// parallel one file's fixtures change another's counts (rutas-de-lectura
+	// counted the OTs ot-cancelada was creating; 2026-12-10).
+	['vitest', 'run', '--no-file-parallelism', ...files, ...extra],
 	{
 		stdio: 'inherit',
 		...conShell,

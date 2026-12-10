@@ -8,7 +8,8 @@ import { fetchAll } from '@/lib/fetch-all';
 // OCs drive live cost; never cache at the HTTP layer.
 export const dynamic = 'force-dynamic';
 
-const OPS = ['admin', 'manager', 'supervisor'] as const;
+// Abastecimiento compra y recibe: ve la plata de lo que se compra (Q&A 2026-12-04).
+const OPS = ['admin', 'manager', 'supervisor', 'abastecimiento'] as const;
 
 /**
  * GET /api/purchases — las OC con su conciliación.

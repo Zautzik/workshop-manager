@@ -69,6 +69,7 @@ export const DEFAULT_ROLE_ACCESS: Record<AppRole, OTWorkflowStatus[]> = {
   hr_manager: ['pre_press', 'visto_bueno'],
   technician: ['guillotine_first_cut', 'offset_printing', 'digital_printing', 'die_cutting', 'guillotine_final_cut', 'workshop', 'outsourced', 'workshop_revision'],
   vendedor: [], // sales role — no OT workflow transitions
+  abastecimiento: [], // bodega + compras — never moves an OT
 };
 
 export interface TransitionValidationInput {

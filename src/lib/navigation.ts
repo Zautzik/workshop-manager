@@ -355,6 +355,34 @@ export const MODULES: NavModule[] = [
       },
     ],
   },
+  // El rol Abastecimiento (bodega + compras, Q&A 2026-12-04) ve solo esto:
+  // las mismas dos pantallas que Operaciones › Abastecimiento, sin el resto
+  // de Operaciones. Va después de Operaciones a propósito: findNavTrail toma el
+  // primer módulo cuyo href calza, así que para los demás roles la miga de pan
+  // de /operaciones/inventario sigue diciendo «Operaciones».
+  {
+    key: 'abastecimiento',
+    tint: 'orange',
+    label: 'Abastecimiento',
+    href: '/operaciones/inventario',
+    subtitle: 'Bodega y compras: stock, lotes, órdenes de compra y proveedores',
+    icon: Package,
+    system: 'things',
+    roles: ['abastecimiento'],
+    dot: 'bg-orange-500',
+    activeBg: 'bg-orange-100 dark:bg-orange-500/20',
+    activeIcon: 'text-orange-600 dark:text-orange-300',
+    groups: [
+      {
+        label: 'Abastecimiento',
+        color: 'from-orange-500/10 to-amber-500/5', border: 'border-orange-500/20', heading: 'text-orange-400',
+        items: [
+          { label: 'Inventario', href: '/operaciones/inventario', description: 'Stock, lotes, retiros y movimientos de bodega', icon: Package,      color: 'bg-teal-500/10 text-teal-400' },
+          { label: 'Compras',    href: '/operaciones/compras',    description: 'Órdenes de compra, recepciones y proveedores',  icon: ShoppingCart, color: 'bg-orange-500/10 text-orange-400' },
+        ],
+      },
+    ],
+  },
   {
     key: 'administracion',
     tint: 'violet',
@@ -388,11 +416,13 @@ export const MODULES: NavModule[] = [
  * The route a role should land on after login (and the "go home" fallback).
  * - technician → WhatsApp capture surface (their only touchpoint).
  * - vendedor   → Comercial (their only module; /home is gated to ops roles).
+ * - abastecimiento → Inventario (bodega + compras is all they use).
  * - everyone else → the Living Home.
  */
 export function landingRouteForRole(role: AppRole | null | undefined): string {
   if (role === 'technician') return '/operaciones/whatsapp/operator';
   if (role === 'vendedor') return '/comercial';
+  if (role === 'abastecimiento') return '/operaciones/inventario';
   return '/home';
 }
 

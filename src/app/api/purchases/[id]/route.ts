@@ -4,7 +4,8 @@ import { amountCLP } from '@/lib/limits';
 import { isAuthError, requireAuth } from '@/lib/api-middleware';
 import { supabaseAdmin } from '@/integrations/supabase/server';
 
-const OPS = ['admin', 'manager', 'supervisor'] as const;
+// Abastecimiento compra y recibe: ve la plata de lo que se compra (Q&A 2026-12-04).
+const OPS = ['admin', 'manager', 'supervisor', 'abastecimiento'] as const;
 
 /**
  * GET /api/purchases/[id] — la OC con sus líneas pedidas y lo ya recibido por

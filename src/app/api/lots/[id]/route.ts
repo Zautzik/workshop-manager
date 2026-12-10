@@ -17,7 +17,7 @@ export const dynamic = 'force-dynamic';
  * el sistema para saber qué es, y en bodega eso no pasa.
  */
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireAuth(['admin', 'manager', 'supervisor', 'technician']);
+  const auth = await requireAuth(['admin', 'manager', 'supervisor', 'technician', 'abastecimiento']);
   if (isAuthError(auth)) return auth;
   const { id } = await params;
 
@@ -44,7 +44,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
 
 /** Marcar la etiqueta como impresa, o retener el lote. */
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireAuth(['admin', 'manager', 'supervisor']);
+  const auth = await requireAuth(['admin', 'manager', 'supervisor', 'abastecimiento']);
   if (isAuthError(auth)) return auth;
   const { id } = await params;
 

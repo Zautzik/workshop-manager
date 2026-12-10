@@ -2,7 +2,7 @@ import { supabaseAdmin } from '@/integrations/supabase/server';
 import type { AppRole } from '@/types/app-role';
 import { DEFAULT_ROLE_ACCESS, isValidStatus, type OTWorkflowStatus } from '@/lib/ot-state-machine';
 
-const ALL_ROLES: readonly AppRole[] = ['admin', 'supervisor', 'manager', 'hr_manager', 'technician', 'vendedor'];
+const ALL_ROLES: readonly AppRole[] = ['admin', 'supervisor', 'manager', 'hr_manager', 'technician', 'vendedor', 'abastecimiento'];
 
 /**
  * A qué estados puede mover una OT cada rol, leído de `ot_role_transitions`.

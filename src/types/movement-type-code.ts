@@ -20,6 +20,8 @@ export const MOVEMENT_TYPE_CODE_VALUES = [
 	'adjustment_in',
 	'adjustment_out',
 	'return_to_stock',
+	// Etapa 1: la OT sigue en papel; su número va en reference_code.
+	'issue_external_ot',
 ] as const;
 
 export type MovementTypeCode = (typeof MOVEMENT_TYPE_CODE_VALUES)[number];

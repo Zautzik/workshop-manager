@@ -6,7 +6,8 @@ import { supabaseAdmin } from '@/integrations/supabase/server';
 import { canInvoice, invoiceArithmetic, threeWayMatch } from '@/lib/purchasing';
 import { settlePurchase } from '@/lib/purchase-settle';
 
-const OPS = ['admin', 'manager', 'supervisor'] as const;
+// Abastecimiento compra y recibe: ve la plata de lo que se compra (Q&A 2026-12-04).
+const OPS = ['admin', 'manager', 'supervisor', 'abastecimiento'] as const;
 
 // GET /api/purchases/[id]/invoices — facturas de compra for an OC.
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

@@ -91,6 +91,10 @@ mano:
 - **technician**: ve su trabajo y Planta en el teléfono; ningún monto en
   ninguna pantalla.
 - **hr_manager**: Personas y sus pestañas; ni costos ni ventas.
+- **abastecimiento** (2026-12-10, bodega + compras): sólo Inventario y
+  Compras; ve costo de lote, OC y facturas de proveedor; no ve cotizaciones,
+  costo ni margen de OT. No ajusta stock por su cuenta (403: lo aprueba un
+  admin). Probado en `abastecimiento.test.ts`; en la base, idéntico a vendedor.
 - **supervisor / manager**: lo de operación; Analítica de costos sólo manager.
 - Con cada uno, abrir la consola del navegador no debe permitir leer
   `sales_invoices` (después de la migración).

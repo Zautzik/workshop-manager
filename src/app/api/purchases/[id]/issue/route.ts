@@ -19,7 +19,7 @@ export const dynamic = 'force-dynamic';
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
 	// Emitir compromete plata con un tercero. No es una acción de operario.
-	const auth = await requireAuth(['admin', 'manager', 'supervisor']);
+	const auth = await requireAuth(['admin', 'manager', 'supervisor', 'abastecimiento']);
 	if (isAuthError(auth)) return auth;
 	const { id } = await params;
 

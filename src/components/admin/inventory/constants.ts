@@ -31,6 +31,7 @@ export const FALLBACK_TX_OPTIONS = [
   { value: 'adjustment_in', label: 'Ajuste a favor (+)' },
   { value: 'adjustment_out', label: 'Ajuste en contra (-)' },
   { value: 'return_to_stock', label: 'Devolución a bodega (+)' },
+  { value: 'issue_external_ot', label: 'Retiro para OT externa (-)' },
 ];
 export const FALLBACK_TX_TYPE_LABEL: Record<string, string> = Object.fromEntries(
   FALLBACK_TX_OPTIONS.map((o) => [o.value, o.label]),

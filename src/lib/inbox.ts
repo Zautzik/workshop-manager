@@ -61,6 +61,7 @@ const BY_ROLE: Record<AppRole, InboxKey[]> = {
   vendedor: ['late', 'signoff'],
   technician: ['maintenance'],
   hr_manager: ['leave'],
+  abastecimiento: [],
 };
 
 export function inboxKeysFor(role: AppRole | null | undefined): InboxKey[] {

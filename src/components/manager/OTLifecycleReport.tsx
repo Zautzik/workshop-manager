@@ -15,7 +15,7 @@ import { otStatusLabel, otStatusColor } from '@/lib/status-labels';
 
 const ROLE_LABELS: Record<string, string> = {
   admin: 'Admin', supervisor: 'Supervisor', manager: 'Gerente',
-  technician: 'Técnico', hr_manager: 'RR.HH.',
+  technician: 'Técnico', hr_manager: 'RR.HH.', abastecimiento: 'Abastecimiento',
 };
 const roleLabel = (r: string | null | undefined) => (r ? ROLE_LABELS[r] ?? r : 'Sistema');
 

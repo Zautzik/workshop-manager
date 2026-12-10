@@ -11,6 +11,9 @@
  * - 'admin':       Full system access, user management, configurations, system settings
  * - 'technician':  Line worker, operates machinery, completes assigned tasks
  * - 'vendedor':    Sales — quotes, vistos buenos, follows their own orders
+ * - 'abastecimiento': Bodega + compras — stock, lots, purchase orders, suppliers.
+ *                  Sees what is bought (lot cost, OC, supplier invoices), never
+ *                  what is sold (quotes, OT cost and margin). Owner, 2026-12-04.
  *
  * Every user must have exactly one of these roles.
  *
@@ -44,6 +47,7 @@ export const APP_ROLES = [
 	'admin',
 	'technician',
 	'vendedor',
+	'abastecimiento',
 ] as const;
 
 export type AppRole = (typeof APP_ROLES)[number];

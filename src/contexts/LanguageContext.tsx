@@ -85,6 +85,7 @@ const LABELS: Record<string, string> = {
   technician: "Técnico",
   vendedor: "Vendedor",
   hr_manager: "RR.HH.",
+  abastecimiento: "Abastecimiento",
   press: "Prensa",
   deliveries: "Entregas",
   administration: "Administración",

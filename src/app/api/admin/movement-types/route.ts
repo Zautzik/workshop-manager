@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic';
  * archivo para qué campos son seguros de tocar en vivo y cuáles no.
  */
 export async function GET() {
-	const auth = await requireAuth(['admin', 'manager', 'supervisor']);
+	const auth = await requireAuth(['admin', 'manager', 'supervisor', 'abastecimiento']);
 	if (isAuthError(auth)) return auth;
 
 	const { data, error } = await supabaseAdmin

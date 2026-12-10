@@ -113,6 +113,17 @@ These cannot be answered from code. Each one blocks a later step.
   invoices. Count differences become stock adjustments only after an admin
   approves them (recommended option; owner answered «all above»). Dev to do
   before day zero: enum migration, routes, navigation, role matrix, B4 probes.
+  *Status 2026-12-10:* ✅ done — migrations `20261210120000` and
+  `20261210120100` on the cloud (verified), types regenerated. Done: the role (sees Inventario and
+  Compras only, lands on Inventario); stock, lot, purchase, supplier and
+  movement-type routes open to it; adjustments from it refused with «lo
+  aprueba un administrador» (the count → admin-approval flow is next);
+  «Retiro para OT externa» (`issue_external_ot`): stock out, paper OT number
+  required, no app OT, no cost line, counted as usage in consumption and
+  turnover (`src/lib/stock-usage.ts`). DB probe: the role opens nothing
+  directly (identical to vendedor). Not opened on purpose: Escanear and
+  lot reservations (stage 2/3, against real app OTs). Tests:
+  `abastecimiento.test.ts` (8, local DB).
 - **Purchasing reports:** owner wants complete purchase reports made easy,
   including complex ones (predictive purchasing; e.g. couché 130 consumed vs
   bought over 6 months). **Decided: B + C + D** — a report builder, questions
@@ -733,6 +744,7 @@ Ordered by value to the shop.
 | 2026-12-02 | Payroll migration on the cloud; October run once there (read-only, rolled back): 28 people, gross = sum of parts | 3a4af11 |
 | 2026-12-02 | Owner: the vendedor may see costs (B4 decision closed) | (this commit) |
 | 2026-12-02 | B9 leftovers written (flag in review, `planta_live`, press-hour, labour, snapshot); tests wait for Docker | (this commit) |
+| 2026-12-10 | Stage 1: Abastecimiento role + «Retiro para OT externa»; 2 migrations on the cloud; integration files run one at a time | (this commit) |
 | 2026-12-10 | B9 leftovers tested (6 red→green) and committed; 2 stale integration fixtures fixed (label closure ran for the first time since October) | (this commit) |
 | 2026-12-02 | README, NOTES (§23–§26), MASTERCLASS and this plan brought up to date | (this commit) |
 | 2026-11-28 | PR #3: WhatsApp claim before processing; master merged (owner settled the key scheme and both bodega layers); OT cancel, rollback reversal, split lineage. Migrations `20261115120000` (recorded) and `20261128120000` (renamed from a duplicate version) on the cloud | fe6349a |

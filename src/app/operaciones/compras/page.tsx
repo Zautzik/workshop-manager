@@ -50,7 +50,7 @@ function ComprasTabs() {
 
 export default function PurchasesPage() {
   return (
-    <ProtectedRoute allowedRoles={['admin', 'manager', 'supervisor']}>
+    <ProtectedRoute allowedRoles={['admin', 'manager', 'supervisor', 'abastecimiento']}>
       <PageShell>
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-foreground">Compras</h1>

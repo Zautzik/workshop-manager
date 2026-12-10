@@ -24,7 +24,7 @@ export const dynamic = 'force-dynamic';
  * Al mudar las cuatro, la migración ya no necesita lista de excepciones.
  */
 export async function GET(_req: NextRequest) {
-	const auth = await requireAuth(['admin', 'manager', 'supervisor', 'technician']);
+	const auth = await requireAuth(['admin', 'manager', 'supervisor', 'technician', 'abastecimiento']);
 	if (isAuthError(auth)) return auth;
 
 	const { data, error, count } = await supabaseAdmin

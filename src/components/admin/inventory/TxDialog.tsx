@@ -52,13 +52,16 @@ export function TxDialog({
   onCreate: () => void;
   t: (key: string) => string;
 }) {
+  // Etapa 1: la OT sigue en papel. El retiro no se liga a una OT de la app
+  // sino al número de la OT de papel, que es obligatorio.
+  const external = txForm.tx_type === 'issue_external_ot';
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Crear movimiento de stock</DialogTitle>
           <DialogDescription>
-            Track stock movements and link consumption to work orders.
+            Registra entradas y salidas de bodega. Cada salida indica de qué lote sale.
           </DialogDescription>
         </DialogHeader>
 
@@ -80,7 +83,12 @@ export function TxDialog({
             </div>
             <div className="space-y-2">
               <Label>Tipo de movimiento</Label>
-              <Select value={txForm.tx_type} onValueChange={(value) => setTxForm({ ...txForm, tx_type: value })}>
+              <Select
+                value={txForm.tx_type}
+                // Al pasar a retiro externo se suelta la OT de la app: la API
+                // rechaza un retiro externo que traiga una.
+                onValueChange={(value) => setTxForm({ ...txForm, tx_type: value, work_order_id: value === 'issue_external_ot' ? '' : txForm.work_order_id })}
+              >
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {txOptions.map((option) => (
@@ -116,23 +124,37 @@ export function TxDialog({
               <Label>Costo unitario (opcional)</Label>
               <Input type="number" step="0.0001" value={txForm.unit_cost} onChange={(e) => setTxForm({ ...txForm, unit_cost: Number(e.target.value) })} />
             </div>
-            <div className="space-y-2">
-              <Label>Orden de trabajo (requerida para consumo)</Label>
-              <Select value={txForm.work_order_id} onValueChange={(value) => setTxForm({ ...txForm, work_order_id: value })}>
-                <SelectTrigger><SelectValue placeholder="Seleccionar OT" /></SelectTrigger>
-                <SelectContent>
-                  {ots.map((ot: any) => (
-                    <SelectItem key={ot.id} value={ot.id}>{ot.ot_number} - {ot.client_name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            {external ? (
+              <div className="space-y-2">
+                <Label htmlFor="tx-paper-ot">N° de OT de papel (obligatorio)</Label>
+                <Input
+                  id="tx-paper-ot"
+                  placeholder="Ej: 41230"
+                  value={txForm.reference_code}
+                  onChange={(e) => setTxForm({ ...txForm, reference_code: e.target.value })}
+                />
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <Label>Orden de trabajo (requerida para consumo)</Label>
+                <Select value={txForm.work_order_id} onValueChange={(value) => setTxForm({ ...txForm, work_order_id: value })}>
+                  <SelectTrigger><SelectValue placeholder="Seleccionar OT" /></SelectTrigger>
+                  <SelectContent>
+                    {ots.map((ot: any) => (
+                      <SelectItem key={ot.id} value={ot.id}>{ot.ot_number} - {ot.client_name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
           </div>
 
-          <div className="space-y-2">
-            <Label>Reference code</Label>
-            <Input value={txForm.reference_code} onChange={(e) => setTxForm({ ...txForm, reference_code: e.target.value })} />
-          </div>
+          {!external && (
+            <div className="space-y-2">
+              <Label>Código de referencia</Label>
+              <Input value={txForm.reference_code} onChange={(e) => setTxForm({ ...txForm, reference_code: e.target.value })} />
+            </div>
+          )}
 
           <div className="space-y-2">
             <Label>Notas</Label>

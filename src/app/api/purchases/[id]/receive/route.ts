@@ -6,7 +6,8 @@ import { supabaseAdmin } from '@/integrations/supabase/server';
 import { canReceive, lineReceiptVariance } from '@/lib/purchasing';
 import { loadOcProgress, settlePurchase } from '@/lib/purchase-settle';
 
-const OPS = ['admin', 'manager', 'supervisor'] as const;
+// Abastecimiento compra y recibe: ve la plata de lo que se compra (Q&A 2026-12-04).
+const OPS = ['admin', 'manager', 'supervisor', 'abastecimiento'] as const;
 
 const ReceiveSchema = z.object({
   item_id: z.string().guid(),

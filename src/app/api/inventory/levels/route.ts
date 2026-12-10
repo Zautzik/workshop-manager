@@ -29,7 +29,7 @@ export const dynamic = 'force-dynamic';
  * patrón de silencio que esta sesión vino a sacar; acá el error se devuelve.)
  */
 export async function GET(req: NextRequest) {
-	const auth = await requireAuth(['admin', 'manager', 'supervisor', 'technician']);
+	const auth = await requireAuth(['admin', 'manager', 'supervisor', 'technician', 'abastecimiento']);
 	if (isAuthError(auth)) return auth;
 
 	const { searchParams } = new URL(req.url);

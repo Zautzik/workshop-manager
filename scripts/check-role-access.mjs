@@ -19,7 +19,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 
 const CONTAINER = 'supabase_db_sgnbbatucphbqhahgczq';
-const ROLES = ['admin', 'manager', 'supervisor', 'vendedor', 'technician', 'hr_manager'];
+const ROLES = ['admin', 'manager', 'supervisor', 'vendedor', 'technician', 'hr_manager', 'abastecimiento'];
 const csvAt = process.argv.indexOf('--csv');
 const csvFile = csvAt > 0 ? process.argv[csvAt + 1] : null;
 

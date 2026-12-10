@@ -204,7 +204,7 @@ export async function cancelOT(input: {
 			changed_by_role: input.actor.role,
 			reason: `Cancelada: ${reason}`.slice(0, 500),
 			rollback: false,
-			metadata: { cancelled: true, returned, sheets_kept: sheetsKept, reservations_released: reservationsReleased } as unknown as Json,
+			metadata: { cancelled: true, returned, sheets_kept: sheetsKept, reservations_released: reservationsReleased } as unknown as NonNullable<Json>,
 		});
 		if (historyError) console.error('Error writing OT cancellation history:', historyError);
 	}
