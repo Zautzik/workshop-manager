@@ -1,4 +1,4 @@
-export const VALID_TABS = ['items', 'lots', 'transactions', 'calculator', 'movement-types'] as const;
+export const VALID_TABS = ['items', 'lots', 'transactions', 'counts', 'calculator', 'movement-types'] as const;
 export type InventoryTab = (typeof VALID_TABS)[number];
 
 export const CATEGORY_OPTIONS = [

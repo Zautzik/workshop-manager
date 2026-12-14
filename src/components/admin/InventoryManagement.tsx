@@ -44,6 +44,7 @@ import { ItemsTab } from './inventory/ItemsTab';
 import { LotsTab } from './inventory/LotsTab';
 import { TransactionsTab } from './inventory/TransactionsTab';
 import { CalculatorTab } from './inventory/CalculatorTab';
+import { CountsTab } from './inventory/CountsTab';
 import { isUsage } from '@/lib/stock-usage';
 import { ImportDialog } from './inventory/ImportDialog';
 import { ItemDialog, type ItemFormState } from './inventory/ItemDialog';
@@ -593,10 +594,11 @@ const InventoryManagement = () => {
         </CardHeader>
         <CardContent>
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className={cn('grid w-full', isAdmin ? 'grid-cols-5' : 'grid-cols-4')}>
+            <TabsList className={cn('grid w-full', isAdmin ? 'grid-cols-6' : 'grid-cols-5')}>
               <TabsTrigger value="items">Ítems</TabsTrigger>
               <TabsTrigger value="lots">Lotes</TabsTrigger>
               <TabsTrigger value="transactions">Movimientos de stock</TabsTrigger>
+              <TabsTrigger value="counts">Conteo</TabsTrigger>
               <TabsTrigger value="calculator">Estimador de costos</TabsTrigger>
               {isAdmin && <TabsTrigger value="movement-types">Tipos de movimiento</TabsTrigger>}
             </TabsList>
@@ -629,6 +631,10 @@ const InventoryManagement = () => {
                 txTypeLabel={txTypeLabel}
                 onAddTransaction={() => setShowTxDialog(true)}
               />
+            </TabsContent>
+
+            <TabsContent value="counts" className="space-y-4">
+              <CountsTab lots={lots} role={role} />
             </TabsContent>
 
             <TabsContent value="calculator" className="space-y-4">

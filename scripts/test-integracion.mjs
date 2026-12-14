@@ -97,6 +97,7 @@ const INTEGRATION_FILES = [
 	'src/__tests__/nomina-mensual.test.ts',
 	// Etapa 1: rol Abastecimiento y retiro para OT externa (Q&A 2026-12-04).
 	'src/__tests__/abastecimiento.test.ts',
+	'src/__tests__/conteo-inventario.test.ts',
 ];
 
 // --only=<file> runs one of them (npm run test:e2e).

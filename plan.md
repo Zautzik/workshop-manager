@@ -84,6 +84,11 @@ These cannot be answered from code. Each one blocks a later step.
   (marked as opening value); real per-pallet lots from the first receipt after
   day zero. Dev to do: a count sheet from the paper catalogue with each
   paper's unit printed; load with Inventario → Importar.
+  ✅ 2026-12-14: Inventario → **Conteo** tab: printable count sheet (one row
+  per lot with stock, unit shown), counts saved without moving stock, an
+  admin approves each difference (it becomes an adjustment) or rejects it
+  with a reason, and the ±2%-per-paper result for the last 30 days.
+  Migration `20261214120000` (table `inventory_counts` + 2 functions).
 - **Hosting (A1, C1–C2):** all development first, on staging and local; the
   owner buys Supabase Pro + Vercel Pro once it is built, before the count
   weekend, and the production project is created then.
@@ -744,7 +749,8 @@ Ordered by value to the shop.
 | 2026-12-02 | Payroll migration on the cloud; October run once there (read-only, rolled back): 28 people, gross = sum of parts | 3a4af11 |
 | 2026-12-02 | Owner: the vendedor may see costs (B4 decision closed) | (this commit) |
 | 2026-12-02 | B9 leftovers written (flag in review, `planta_live`, press-hour, labour, snapshot); tests wait for Docker | (this commit) |
-| 2026-12-10 | Stage 1: Abastecimiento role + «Retiro para OT externa»; 2 migrations on the cloud; integration files run one at a time | (this commit) |
+| 2026-12-10 | Stage 1: Abastecimiento role + «Retiro para OT externa»; 2 migrations on the cloud; integration files run one at a time | b7fea36 |
+| 2026-12-14 | Stage 1: physical count with admin approval and the ±2%-per-paper test (Inventario → Conteo); migration `20261214120000` local, waiting for the cloud | (this commit) |
 | 2026-12-10 | B9 leftovers tested (6 red→green) and committed; 2 stale integration fixtures fixed (label closure ran for the first time since October) | (this commit) |
 | 2026-12-02 | README, NOTES (§23–§26), MASTERCLASS and this plan brought up to date | (this commit) |
 | 2026-11-28 | PR #3: WhatsApp claim before processing; master merged (owner settled the key scheme and both bodega layers); OT cancel, rollback reversal, split lineage. Migrations `20261115120000` (recorded) and `20261128120000` (renamed from a duplicate version) on the cloud | fe6349a |
