@@ -12,7 +12,7 @@ import { formatCLP } from '@/lib/format';
 import { CATEGORY_OPTIONS, MATERIAL_KIND_OPTIONS, STOCK_ORDER, familyStyle } from './constants';
 import {
   splitVariant, normalizeBaseKey, specNumber, specUnit, parseWeight, inkColor, inkBrand, stockState,
-} from './item-grouping';
+} from '@/lib/item-grouping';
 
 export function ItemsTab({
   items,

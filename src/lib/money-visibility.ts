@@ -34,13 +34,22 @@ export const MONEY_KEYS: ReadonlySet<string> = new Set([
 	'energy_cost_per_hr', 'maintenance_cost_monthly', 'depreciation_monthly',
 ]);
 
-/** A copy of `data` without money keys (any depth). Plain JSON data only. */
-export function withoutMoney<T>(data: T): T {
-	if (Array.isArray(data)) return data.map((x) => withoutMoney(x)) as T;
+/**
+ * Lo que cuesta lo que se compra. Abastecimiento (Q11, 2026-12-04) compra y
+ * recibe, así que ve estas llaves; todo lo demás (precio y margen de OT, costo
+ * de máquina) le sigue oculto. La venta además le queda cerrada por rol.
+ */
+export const PURCHASE_MONEY_KEYS: ReadonlySet<string> = new Set([
+	'unit_cost', 'oc_unit_cost', 'estimated_unit_cost', 'weighted_cost', 'latest_cost', 'total_received_cost',
+]);
+
+/** A copy of `data` without money keys (any depth), keeping `keep`. Plain JSON data only. */
+export function withoutMoney<T>(data: T, keep: ReadonlySet<string> = new Set()): T {
+	if (Array.isArray(data)) return data.map((x) => withoutMoney(x, keep)) as T;
 	if (data && typeof data === 'object' && !(data instanceof Date)) {
 		const out: Record<string, unknown> = {};
 		for (const [k, v] of Object.entries(data as Record<string, unknown>)) {
-			if (!MONEY_KEYS.has(k)) out[k] = withoutMoney(v);
+			if (!MONEY_KEYS.has(k) || keep.has(k)) out[k] = withoutMoney(v, keep);
 		}
 		return out as T;
 	}
@@ -49,5 +58,6 @@ export function withoutMoney<T>(data: T): T {
 
 /** `data` as this role may see it. */
 export function forRole<T>(role: AppRole | string | null | undefined, data: T): T {
-	return seesMoney(role) ? data : withoutMoney(data);
+	if (seesMoney(role)) return data;
+	return withoutMoney(data, role === 'abastecimiento' ? PURCHASE_MONEY_KEYS : undefined);
 }

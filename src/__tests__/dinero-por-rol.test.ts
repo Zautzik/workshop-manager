@@ -95,4 +95,21 @@ describe.skipIf(!hayStack)('dinero por rol (base local)', () => {
 			if (['inventory/lots', 'lots/[id]', 'ots/[id]/operations'].includes(name)) expect(moneyIn(s.json).size, name).toBeGreaterThan(0);
 		});
 	}
+
+	// Q11 (2026-12-04): Abastecimiento compra y recibe, así que ve lo que cuesta
+	// cada lote; lo que se vende sigue cerrado por rol, no por filtro de dinero.
+	it('Abastecimiento recibe el costo de los lotes, y nada de dinero de OT ni de máquinas', async () => {
+		quien.role = 'abastecimiento';
+		for (const [name, call] of routes) {
+			const r = await call();
+			if (name.startsWith('ots') || name.startsWith('machines')) {
+				// Entre o no, no se lleva precio, margen ni costo de máquina.
+				expect([200, 403], name).toContain(r.status);
+				expect([...moneyIn(r.json)], name).toEqual([]);
+			} else {
+				expect(r.status, name).toBe(200);
+				if (['inventory/lots', 'lots/[id]'].includes(name)) expect(moneyIn(r.json).has('unit_cost'), name).toBe(true);
+			}
+		}
+	});
 });

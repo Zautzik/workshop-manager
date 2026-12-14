@@ -22,6 +22,7 @@
 'use client';
 import { useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
@@ -45,6 +46,7 @@ import { LotsTab } from './inventory/LotsTab';
 import { TransactionsTab } from './inventory/TransactionsTab';
 import { CalculatorTab } from './inventory/CalculatorTab';
 import { CountsTab } from './inventory/CountsTab';
+import { PaperStockTab } from './inventory/PaperStockTab';
 import { isUsage } from '@/lib/stock-usage';
 import { ImportDialog } from './inventory/ImportDialog';
 import { ItemDialog, type ItemFormState } from './inventory/ItemDialog';
@@ -60,6 +62,7 @@ const InventoryManagement = () => {
   const { data: transactions = [], refetch: refetchTransactions } = useInventoryTransactions();
   const { data: ots = [] } = useActiveOTs();
   const { role } = useAuth();
+  const queryClient = useQueryClient();
   const isAdmin = role === 'admin';
   const { data: movementTypes = [] } = useMovementTypes();
   // Abastecimiento no ajusta stock por su cuenta: una diferencia de conteo la
@@ -310,6 +313,7 @@ const InventoryManagement = () => {
   }, [lots, txForm.item_id]);
 
   const refetchAllInventoryData = () => {
+    queryClient.invalidateQueries({ queryKey: ['inventory', 'by-paper'] });
     refetchItems();
     refetchLots();
     refetchTransactions();
@@ -594,10 +598,11 @@ const InventoryManagement = () => {
         </CardHeader>
         <CardContent>
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className={cn('grid w-full', isAdmin ? 'grid-cols-6' : 'grid-cols-5')}>
+            <TabsList className={cn('grid w-full', isAdmin ? 'grid-cols-7' : 'grid-cols-6')}>
               <TabsTrigger value="items">Ítems</TabsTrigger>
+              <TabsTrigger value="by-paper">Por papel</TabsTrigger>
               <TabsTrigger value="lots">Lotes</TabsTrigger>
-              <TabsTrigger value="transactions">Movimientos de stock</TabsTrigger>
+              <TabsTrigger value="transactions">Movimientos</TabsTrigger>
               <TabsTrigger value="counts">Conteo</TabsTrigger>
               <TabsTrigger value="calculator">Estimador de costos</TabsTrigger>
               {isAdmin && <TabsTrigger value="movement-types">Tipos de movimiento</TabsTrigger>}
@@ -613,6 +618,10 @@ const InventoryManagement = () => {
                 onImport={() => setShowImportDialog(true)}
                 onAddItem={() => setShowItemDialog(true)}
               />
+            </TabsContent>
+
+            <TabsContent value="by-paper" className="space-y-4">
+              <PaperStockTab />
             </TabsContent>
 
             <TabsContent value="lots" className="space-y-4">

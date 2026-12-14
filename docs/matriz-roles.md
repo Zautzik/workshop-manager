@@ -99,7 +99,7 @@ Lo que el navegador puede hacer directo contra la base (la otra puerta) se mide 
 | `/supply` | todos los roles |
 | `/track/[token]` | todos los roles |
 
-## API (300 manejadores)
+## API (301 manejadores)
 
 | Ruta | Método | Roles |
 |---|---|---|
@@ -182,6 +182,7 @@ Lo que el navegador puede hacer directo contra la base (la otra puerta) se mide 
 | `/api/integrations/connectors` | GET | admin, manager, supervisor |
 | `/api/integrations/connectors` | PATCH | admin |
 | `/api/integrations/connectors` | POST | admin |
+| `/api/inventory/by-paper` | GET | admin, manager, supervisor, technician, abastecimiento |
 | `/api/inventory/counts` | GET | admin, manager, supervisor, abastecimiento |
 | `/api/inventory/counts` | POST | admin, supervisor, abastecimiento |
 | `/api/inventory/counts/[id]` | PATCH | admin |
