@@ -162,7 +162,35 @@ describe("purchaseReport", () => {
 		const sheet = reportSheetRows(r);
 		expect(String(sheet[0][0])).toContain("2026-12-01");
 		expect(sheet[3][0]).toBe("Papel");
-		expect(sheet[4][12]).toBeNull();
-		expect(String(sheet[4][13])).toContain("Menos de 6 semanas");
+		expect(sheet[4][14]).toBeNull();
+		expect(String(sheet[4][15])).toContain("Menos de 6 semanas");
+	});
+});
+
+describe("correcciones 2026-12-15", () => {
+	it("el saldo inicial del importador no cuenta como compra", () => {
+		const txs: ReportTx[] = [
+			{ item_id: "c", tx_type: "purchase", quantity: 5000, unit_cost: 900, reference_code: "IMPORT-BOND80", created_at: "2026-12-05T15:00:00Z" },
+			{ item_id: "c", tx_type: "purchase", quantity: 200, unit_cost: 950, reference_code: "OC-12", created_at: "2026-12-08T15:00:00Z" },
+		];
+		const [row] = consumedVsBought(txs, items, { from: "2026-12-01", to: "2026-12-15", groupBy: "item" });
+		expect(row.bought).toBe(200);
+		expect(row.boughtCost).toBe(190_000);
+		expect(row.opening).toBe(5000);
+		expect(row.net).toBe(200);
+	});
+
+	it("con stock de sobra no pide, aunque el uso sea irregular", () => {
+		// promedio 650/semana, muy irregular; 5.075 de stock = 7,8 semanas
+		const r = reorderSuggestion({ stock: 5075, weeklyUsed: [0, 0, 3900, 0, 0, 0] });
+		expect(r.coverageWeeks).toBeCloseTo(7.8, 1);
+		expect(r.suggestedOrder).toBe(0);
+	});
+
+	it("bajo el punto de pedido, pide hasta el objetivo", () => {
+		const r = reorderSuggestion({ stock: 150, weeklyUsed: [100, 100, 100, 100, 100, 100] });
+		expect(r.reorderPoint).toBe(200); // 2 semanas de entrega × 100
+		expect(r.suggestedOrder).toBe(150); // hasta 300
+		expect(reorderSuggestion({ stock: 250, weeklyUsed: [100, 100, 100, 100, 100, 100] }).suggestedOrder).toBe(0);
 	});
 });

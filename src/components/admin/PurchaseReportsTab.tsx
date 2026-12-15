@@ -143,6 +143,7 @@ export function PurchaseReportsTab() {
                     <td className="px-3 py-1.5 text-right tabular-nums">
                       {fmt(r.bought)}
                       {r.boughtCost > 0 && <div className="text-xs text-muted-foreground">{formatCLP(r.boughtCost)}</div>}
+                      {r.opening > 0 && <div className="text-xs text-muted-foreground">+ {fmt(r.opening)} saldo inicial</div>}
                     </td>
                     <td className="px-3 py-1.5 text-right tabular-nums">{fmt(r.used)}</td>
                     <td className={cn('px-3 py-1.5 text-right tabular-nums', r.minStock > 0 && r.stock < r.minStock && 'text-red-600')}>{fmt(r.stock)}</td>

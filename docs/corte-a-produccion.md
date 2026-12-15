@@ -33,10 +33,10 @@ Escrito el 2026-12-15 (plan.md D1). Las decisiones vienen de las respuestas del 
 | # | Qué | Quién |
 |---|---|---|
 | 1 | Crear las cuentas (una por persona) con su rol | Dueño |
-| 2 | Cargar el catálogo de papeles: material + gramaje + formato + proveedor, cada uno con su unidad (pliegos o kg) y su stock mínimo | Dueño |
+| 2 | Preparar el Excel del catálogo: un papel por fila (material + gramaje + formato + proveedor), con su unidad (pliegos o kg), su stock mínimo y su último precio de compra. **No crear los papeles a mano antes:** el importador solo crea el lote de apertura para papeles nuevos | Dueño |
 | 3 | Cerrar bodega: nada entra ni sale durante el conteo | Abastecimiento |
 | 4 | Contar todo. Resmas abiertas en pliegos; pallets cerrados en resmas o kg, **en la unidad del papel en la aplicación** | Abastecimiento |
-| 5 | Cargar el stock inicial: un lote de apertura por papel, al **último precio de compra**, marcado como valor de apertura (Inventario → Importar) | Dueño + Dev |
+| 5 | Agregar lo contado al Excel e importarlo (Inventario → Importar): crea cada papel con un lote de apertura al **último precio de compra**, registrado como «Saldo inicial importado» (referencia `IMPORT-…`). Los reportes de compra no lo cuentan como compra | Dueño + Dev |
 | 6 | Revisar: Inventario → Por papel muestra lo contado, papel por papel | Dueño |
 
 ### Desde el lunes

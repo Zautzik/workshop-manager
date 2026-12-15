@@ -25,7 +25,7 @@ El taller puede trabajar **un día completo** sin la aplicación.
 
 - **El plan del día:** usar la Hoja de Producción impresa al final del turno anterior. *(Pendiente: imprimirla cada turno empieza con la etapa 3.)*
 - **OT nuevas:** tomar el siguiente número del **bloque de emergencia** (tarjeta en el escritorio del supervisor), tacharlo y anotar cliente y trabajo. Nunca inventar un número. *(Pendiente de desarrollo: reservar el bloque en la aplicación.)*
-- **Partes de producción:** seguir mandándolos por WhatsApp como siempre. Meta los guarda y los entrega cuando la aplicación vuelve, y la aplicación no los cuenta dos veces.
+- **Partes de producción:** seguir mandándolos por WhatsApp como siempre. Meta reintenta entregarlos y la aplicación no los cuenta dos veces, pero Meta deja de reintentar pasado un tiempo. **Si la caída pasa de unas horas, anotar además cada parte en papel** (formulario «parte de emergencia»): si un mensaje se pierde, el papel lo cubre.
 - **Si además se cayó internet:** anotar cada parte en el formulario de papel «parte de emergencia» que está junto a cada máquina: OT, máquina, hora de inicio y fin, pliegos buenos, merma, operador.
 - **Bodega:** anotar cada retiro de papel en papel: lote, cantidad, N° de OT, quién retiró. Se carga después (§5).
 
@@ -40,7 +40,7 @@ El taller puede trabajar **un día completo** sin la aplicación.
 | Abre y carga, pero los datos están mal o faltan | Error humano o de una actualización | **No tocar nada más.** Llamar al dueño: puede hacer falta restaurar (§4). |
 | No abre solo desde la planta | Red o internet de la planta | Seguir en papel hasta que vuelva internet. |
 
-Para saber si está todo bien: la dirección `/api/health` de la aplicación responde «ok» cuando el sitio y la base de datos funcionan.
+Para saber si está todo bien: abrir la dirección `/api/health` de la aplicación. Si muestra `"status":"ok"` y `"db":"ok"`, el sitio y la base de datos funcionan. Si muestra `"db":"unreachable"`, el sitio está arriba pero la base de datos no responde. Si no abre, el sitio está caído.
 
 ---
 

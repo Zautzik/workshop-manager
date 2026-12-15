@@ -19,7 +19,19 @@ export interface ReportTx {
 	tx_type: string;
 	quantity: number | string;
 	unit_cost?: number | string | null;
+	reference_code?: string | null;
 	created_at: string;
+}
+
+/**
+ * El importador de Excel registra el saldo inicial como una `purchase` con
+ * referencia `IMPORT-<sku>`. No es una compra: contarla inflaría «comprado» en
+ * el período del conteo de apertura.
+ */
+export const OPENING_REF_PREFIX = 'IMPORT-';
+
+export function isOpeningBalance(tx: Pick<ReportTx, 'tx_type' | 'reference_code'>): boolean {
+	return tx.tx_type === 'purchase' && !!tx.reference_code?.startsWith(OPENING_REF_PREFIX);
 }
 
 export type GroupBy = 'item' | 'paper';
@@ -72,6 +84,8 @@ export interface ConsumedVsBought {
 	boughtCost: number;
 	/** Cantidad comprada sin costo registrado (no entra en boughtCost). */
 	boughtWithoutCost: number;
+	/** Saldo inicial importado en el período: no es compra. */
+	opening: number;
 	used: number;
 	/** Ajustes netos (entradas − salidas): diferencias de conteo, no uso. */
 	adjustments: number;
@@ -104,6 +118,7 @@ export function consumedVsBought(
 				bought: 0,
 				boughtCost: 0,
 				boughtWithoutCost: 0,
+				opening: 0,
 				used: 0,
 				adjustments: 0,
 				net: 0,
@@ -111,7 +126,9 @@ export function consumedVsBought(
 			acc.set(g.key, row);
 		}
 		const qty = Math.abs(num(tx.quantity));
-		if (tx.tx_type === 'purchase') {
+		if (isOpeningBalance(tx)) {
+			row.opening += qty;
+		} else if (tx.tx_type === 'purchase') {
 			row.bought += qty;
 			if (tx.unit_cost == null || tx.unit_cost === '') row.boughtWithoutCost += qty;
 			else row.boughtCost += qty * num(tx.unit_cost);
@@ -201,7 +218,9 @@ export interface ReorderSuggestion {
 	/** Semanas que alcanza el stock al ritmo promedio; null si no hay uso. */
 	coverageWeeks: number | null;
 	safetyStock: number;
-	/** Stock al que conviene llegar al pedir. */
+	/** Bajo este stock hay que pedir: uso durante la entrega + seguridad. */
+	reorderPoint: number;
+	/** Stock al que se llega cuando se pide. */
 	target: number;
 	/** Cuánto pedir hoy (0 si alcanza). */
 	suggestedOrder: number;
@@ -226,14 +245,22 @@ export function reorderSuggestion(input: ReorderInput): ReorderSuggestion {
 			stdevWeekly: stdev,
 			coverageWeeks,
 			safetyStock: 0,
+			reorderPoint: 0,
 			target: 0,
 			suggestedOrder: 0,
 		};
 	}
 
+	// Punto de pedido y nivel objetivo (política s, S): se pide SOLO cuando el
+	// stock no alcanza para cubrir la entrega con su margen, y entonces se pide
+	// lo necesario para cubrir entrega + revisión. Sin esta regla, un papel con
+	// ocho semanas de stock podía «pedir» solo por tener uso irregular.
+	const min = input.minStock ?? 0;
 	const horizon = lead + review;
 	const safetyStock = z * stdev * Math.sqrt(horizon);
-	const target = Math.max(avg * horizon + safetyStock, input.minStock ?? 0);
+	const reorderPoint = Math.max(avg * lead + z * stdev * Math.sqrt(Math.max(lead, 1)), min);
+	const target = Math.max(avg * horizon + safetyStock, min);
+	const mustOrder = input.stock <= reorderPoint;
 	return {
 		insufficientHistory: false,
 		weeksOfHistory: n,
@@ -241,8 +268,9 @@ export function reorderSuggestion(input: ReorderInput): ReorderSuggestion {
 		stdevWeekly: stdev,
 		coverageWeeks,
 		safetyStock,
+		reorderPoint,
 		target,
-		suggestedOrder: Math.max(0, Math.ceil(target - input.stock)),
+		suggestedOrder: mustOrder ? Math.max(0, Math.ceil(target - input.stock)) : 0,
 	};
 }
 
@@ -326,6 +354,7 @@ export function purchaseReport(input: {
 			bought: 0,
 			boughtCost: 0,
 			boughtWithoutCost: 0,
+			opening: 0,
 			used: 0,
 			adjustments: 0,
 			net: 0,
@@ -368,6 +397,7 @@ export function reportSheetRows(report: PurchaseReport): (string | number | null
 		'Comprado',
 		'Costo comprado (CLP)',
 		'Comprado sin costo',
+		'Saldo inicial importado',
 		'Usado',
 		'Comprado − usado',
 		'Ajustes',
@@ -375,6 +405,7 @@ export function reportSheetRows(report: PurchaseReport): (string | number | null
 		'Stock mínimo',
 		'Uso promedio por semana',
 		'Cobertura (semanas)',
+		'Punto de pedido',
 		'Sugerido pedir',
 		'Nota',
 	];
@@ -384,6 +415,7 @@ export function reportSheetRows(report: PurchaseReport): (string | number | null
 		r.bought,
 		Math.round(r.boughtCost),
 		r.boughtWithoutCost,
+		r.opening,
 		r.used,
 		r.net,
 		r.adjustments,
@@ -391,6 +423,7 @@ export function reportSheetRows(report: PurchaseReport): (string | number | null
 		r.minStock,
 		round(r.reorder.avgWeekly),
 		r.reorder.coverageWeeks == null ? null : round(r.reorder.coverageWeeks),
+		r.reorder.insufficientHistory ? null : Math.ceil(r.reorder.reorderPoint),
 		r.reorder.insufficientHistory ? null : r.reorder.suggestedOrder,
 		r.reorder.insufficientHistory
 			? `Menos de ${MIN_HISTORY_WEEKS} semanas de historia: sin sugerencia`

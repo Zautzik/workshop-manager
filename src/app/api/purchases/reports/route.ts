@@ -63,7 +63,7 @@ export async function GET(req: NextRequest) {
 				(a, b) =>
 					supabaseAdmin
 						.from('inventory_stock_transactions')
-						.select('item_id, tx_type, quantity, unit_cost, created_at')
+						.select('item_id, tx_type, quantity, unit_cost, reference_code, created_at')
 						.in('tx_type', TX_TYPES)
 						.gte('created_at', fromUtc)
 						.lt('created_at', toUtc)
