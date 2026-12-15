@@ -142,6 +142,8 @@ Retención sugerida: 4 semanales + 12 mensuales. Hay que cruzarla con lo que dig
 
 ## 5. Operar con la aplicación caída
 
+**Contestado el 2026-12-10 (plan.md, A6/Q19).** El procedimiento para imprimir está en [runbook-recuperacion.md](runbook-recuperacion.md). Lo de abajo queda como registro de las preguntas.
+
 Esto es lo que falta y no se puede escribir desde el código: **lo tiene que contestar el taller.** Son las preguntas que importan a las 7 de la mañana con la prensa parada.
 
 - ¿Cómo se numera una OT si la aplicación no responde? (hoy el correlativo lo da `generate_ot_number` en la base)

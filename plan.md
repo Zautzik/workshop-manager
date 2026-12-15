@@ -471,6 +471,10 @@ On production they come from the baseline (`02_platform.sql`).
 **D1 · Cutover design (S).** Decide the cut date and the rule for OTs in
 progress (recommended: open OTs entered with their current stage; closed
 history not migrated, kept in the old files).
+*Status 2026-12-15:* ✅ written — [docs/corte-a-produccion.md](docs/corte-a-produccion.md):
+production prep (9 steps), then stage by stage: who does what, the count
+weekend, the OT-in-progress rule (stage 2) and each exit test. The stage 2 cut
+date is the owner's to set.
 
 **D2 · Load master data (L).** One spreadsheet per list, checked by the person
 who owns it (A3), loaded by a script that runs first with `npm run db:dry-run`:
@@ -545,6 +549,11 @@ project; repeat once against a new project when C1 creates production. **Correct
 **E3 · Recovery runbook (S).** One page: who decides, how to restore, how the
 shop works meanwhile (A6), how paper reports are loaded afterwards.
 *Done when:* printed and kept at the plant.
+*Status 2026-12-15:* ⏳ written — [docs/runbook-recuperacion.md](docs/runbook-recuperacion.md)
+(first 15 minutes, working on paper, causes, restore, reloading afterwards,
+contacts to fill in by hand). Waits for the owner to print it. Marks what is
+not built yet: the nightly backup to the in-house server (E1) and the reserved
+emergency OT block.
 
 ---
 
@@ -757,6 +766,7 @@ Ordered by value to the shop.
 | 2026-12-10 | Stage 1: Abastecimiento role + «Retiro para OT externa»; 2 migrations on the cloud; integration files run one at a time | b7fea36 |
 | 2026-12-14 | Stage 1: physical count with admin approval and the ±2%-per-paper test (Inventario → Conteo); migration `20261214120000` on the cloud | 2fd37c6 |
 | 2026-12-14 | Stage 1: stock per paper across all suppliers (Inventario → Por papel); Abastecimiento sees purchase costs only | d768e6b |
+| 2026-12-15 | E3 recovery runbook and D1 cutover checklist written (docs/runbook-recuperacion.md, docs/corte-a-produccion.md) | (this commit) |
 | 2026-12-15 | B6 closed: CI already green on master without secrets (owner Q20); plan updated | (this commit) |
 | 2026-12-10 | B9 leftovers tested (6 red→green) and committed; 2 stale integration fixtures fixed (label closure ran for the first time since October) | (this commit) |
 | 2026-12-02 | README, NOTES (§23–§26), MASTERCLASS and this plan brought up to date | (this commit) |
