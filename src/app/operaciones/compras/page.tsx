@@ -5,12 +5,13 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import PurchasesManagement from '@/components/admin/PurchasesManagement';
 import { SuppliersDirectory } from '@/components/admin/SuppliersDirectory';
+import { PurchaseReportsTab } from '@/components/admin/PurchaseReportsTab';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ShoppingCart, Truck } from 'lucide-react';
+import { BarChart3, ShoppingCart, Truck } from 'lucide-react';
 import { PageShell } from '@/components/layout/PageShell';
 
-const VALID_TABS = ['compras', 'proveedores'] as const;
+const VALID_TABS = ['compras', 'proveedores', 'reportes'] as const;
 type TabKey = (typeof VALID_TABS)[number];
 
 function ComprasTabs() {
@@ -29,12 +30,15 @@ function ComprasTabs() {
 
   return (
     <Tabs value={active} onValueChange={onChange} className="w-full">
-      <TabsList className="grid w-full max-w-md grid-cols-2">
+      <TabsList className="grid w-full max-w-lg grid-cols-3">
         <TabsTrigger value="compras" className="gap-2">
           <ShoppingCart className="h-4 w-4" /> Compras
         </TabsTrigger>
         <TabsTrigger value="proveedores" className="gap-2">
           <Truck className="h-4 w-4" /> Proveedores
+        </TabsTrigger>
+        <TabsTrigger value="reportes" className="gap-2">
+          <BarChart3 className="h-4 w-4" /> Reportes
         </TabsTrigger>
       </TabsList>
 
@@ -43,6 +47,9 @@ function ComprasTabs() {
       </TabsContent>
       <TabsContent value="proveedores" className="mt-6">
         <SuppliersDirectory />
+      </TabsContent>
+      <TabsContent value="reportes" className="mt-6">
+        <PurchaseReportsTab />
       </TabsContent>
     </Tabs>
   );

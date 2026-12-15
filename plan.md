@@ -766,6 +766,7 @@ Ordered by value to the shop.
 | 2026-12-10 | Stage 1: Abastecimiento role + «Retiro para OT externa»; 2 migrations on the cloud; integration files run one at a time | b7fea36 |
 | 2026-12-14 | Stage 1: physical count with admin approval and the ±2%-per-paper test (Inventario → Conteo); migration `20261214120000` on the cloud | 2fd37c6 |
 | 2026-12-14 | Stage 1: stock per paper across all suppliers (Inventario → Por papel); Abastecimiento sees purchase costs only | d768e6b |
+| 2026-12-15 | Compras → Reportes: bought vs used, stock today, weekly usage, weeks of cover and suggested order, by paper or by item, with Excel download (`/api/purchases/reports`, admin/manager/supervisor/abastecimiento). 3 unit + 4 database tests | (this commit) |
 | 2026-12-15 | Purchase reports, logic only: `src/lib/purchase-reports.ts` (consumed vs bought by item or paper, weekly usage in Chile time, cover in weeks, reorder suggestion that refuses to guess under 6 weeks of history); 10 unit tests. Routes, screen and Excel export wait for Docker | (this commit) |
 | 2026-12-15 | E3 recovery runbook and D1 cutover checklist written (docs/runbook-recuperacion.md, docs/corte-a-produccion.md) | (this commit) |
 | 2026-12-15 | B6 closed: CI already green on master without secrets (owner Q20); plan updated | (this commit) |

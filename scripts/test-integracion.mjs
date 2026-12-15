@@ -99,6 +99,7 @@ const INTEGRATION_FILES = [
 	'src/__tests__/abastecimiento.test.ts',
 	'src/__tests__/conteo-inventario.test.ts',
 	'src/__tests__/stock-por-papel.test.ts',
+	'src/__tests__/reportes-compra.test.ts',
 ];
 
 // --only=<file> runs one of them (npm run test:e2e).

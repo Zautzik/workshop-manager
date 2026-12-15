@@ -245,3 +245,165 @@ export function reorderSuggestion(input: ReorderInput): ReorderSuggestion {
 		suggestedOrder: Math.max(0, Math.ceil(target - input.stock)),
 	};
 }
+
+/** Semanas completas (lunes a domingo) dentro de [from, to]. */
+export function completeWeeks(from: string, to: string): string[] {
+	return weeksBetween(from, to).filter((w) => {
+		const sunday = new Date(`${w}T00:00:00Z`);
+		sunday.setUTCDate(sunday.getUTCDate() + 6);
+		return w >= from && sunday.toISOString().slice(0, 10) <= to;
+	});
+}
+
+export interface ReportLot {
+	item_id: string;
+	quantity_available: number | string;
+}
+
+export interface PurchaseReportRow extends ConsumedVsBought {
+	stock: number;
+	minStock: number;
+	reorder: ReorderSuggestion;
+}
+
+export interface PurchaseReport {
+	from: string;
+	to: string;
+	groupBy: GroupBy;
+	/** Semanas completas usadas para el promedio y la sugerencia. */
+	weeks: string[];
+	leadTimeWeeks: number;
+	reviewWeeks: number;
+	rows: PurchaseReportRow[];
+}
+
+/**
+ * El reporte completo: comprado vs usado en el período, stock de hoy y la
+ * sugerencia de pedido calculada sobre las semanas COMPLETAS del período (una
+ * semana a medias bajaría el promedio). Incluye los grupos con stock aunque no
+ * hayan tenido movimiento: papel quieto también es información.
+ */
+export function purchaseReport(input: {
+	txs: ReportTx[];
+	items: PaperItem[];
+	lots: ReportLot[];
+	from: string;
+	to: string;
+	groupBy: GroupBy;
+	leadTimeWeeks?: number;
+	reviewWeeks?: number;
+}): PurchaseReport {
+	const { items, from, to, groupBy } = input;
+	const leadTimeWeeks = input.leadTimeWeeks ?? 2;
+	const reviewWeeks = input.reviewWeeks ?? 1;
+	const byId = new Map(items.map((i) => [i.id, i]));
+	const weeks = completeWeeks(from, to);
+
+	const flows = new Map(consumedVsBought(input.txs, items, { from, to, groupBy }).map((r) => [r.key, r]));
+	const usage = new Map(
+		weekly(input.txs, items, weeks, groupBy).map((r) => [r.key, r.weeks.map((w) => w.used)]),
+	);
+
+	const stock = new Map<string, number>();
+	for (const lot of input.lots) {
+		const g = groupOf(byId.get(lot.item_id), lot.item_id, groupBy);
+		stock.set(g.key, (stock.get(g.key) ?? 0) + num(lot.quantity_available));
+	}
+	const minStock = new Map<string, number>();
+	const labels = new Map<string, { label: string; unit: string | null }>();
+	for (const item of items) {
+		const g = groupOf(item, item.id, groupBy);
+		minStock.set(g.key, (minStock.get(g.key) ?? 0) + num(item.min_stock));
+		if (!labels.has(g.key)) labels.set(g.key, { label: g.label, unit: item.unit ?? null });
+	}
+
+	const keys = new Set([...flows.keys(), ...[...stock.entries()].filter(([, q]) => q > 0).map(([k]) => k)]);
+	const rows: PurchaseReportRow[] = [...keys].map((key) => {
+		const flow = flows.get(key) ?? {
+			key,
+			label: labels.get(key)?.label ?? key,
+			unit: labels.get(key)?.unit ?? null,
+			bought: 0,
+			boughtCost: 0,
+			boughtWithoutCost: 0,
+			used: 0,
+			adjustments: 0,
+			net: 0,
+		};
+		const s = stock.get(key) ?? 0;
+		const min = minStock.get(key) ?? 0;
+		return {
+			...flow,
+			stock: s,
+			minStock: min,
+			reorder: reorderSuggestion({
+				stock: s,
+				weeklyUsed: usage.get(key) ?? weeks.map(() => 0),
+				leadTimeWeeks,
+				reviewWeeks,
+				minStock: min,
+			}),
+		};
+	});
+
+	rows.sort((a, b) => b.used - a.used || a.label.localeCompare(b.label));
+	return { from, to, groupBy, weeks, leadTimeWeeks, reviewWeeks, rows };
+}
+
+/** Uso por semana sobre una lista fija de semanas. */
+function weekly(txs: ReportTx[], items: PaperItem[], weeks: string[], groupBy: GroupBy): WeeklyUsage[] {
+	if (weeks.length === 0) return [];
+	const lastSunday = new Date(`${weeks[weeks.length - 1]}T00:00:00Z`);
+	lastSunday.setUTCDate(lastSunday.getUTCDate() + 6);
+	return weeklyUsage(txs, items, { from: weeks[0], to: lastSunday.toISOString().slice(0, 10), groupBy });
+}
+
+const round = (n: number, d = 1) => Math.round(n * 10 ** d) / 10 ** d;
+
+/** Filas para la planilla Excel: encabezados en español, números sin formato. */
+export function reportSheetRows(report: PurchaseReport): (string | number | null)[][] {
+	const header = [
+		'Papel',
+		'Unidad',
+		'Comprado',
+		'Costo comprado (CLP)',
+		'Comprado sin costo',
+		'Usado',
+		'Comprado − usado',
+		'Ajustes',
+		'Stock hoy',
+		'Stock mínimo',
+		'Uso promedio por semana',
+		'Cobertura (semanas)',
+		'Sugerido pedir',
+		'Nota',
+	];
+	const body = report.rows.map((r) => [
+		r.label,
+		r.unit,
+		r.bought,
+		Math.round(r.boughtCost),
+		r.boughtWithoutCost,
+		r.used,
+		r.net,
+		r.adjustments,
+		r.stock,
+		r.minStock,
+		round(r.reorder.avgWeekly),
+		r.reorder.coverageWeeks == null ? null : round(r.reorder.coverageWeeks),
+		r.reorder.insufficientHistory ? null : r.reorder.suggestedOrder,
+		r.reorder.insufficientHistory
+			? `Menos de ${MIN_HISTORY_WEEKS} semanas de historia: sin sugerencia`
+			: r.reorder.avgWeekly === 0
+				? 'Sin uso en el período'
+				: '',
+	]);
+	const basis = [
+		[`Período ${report.from} a ${report.to}`],
+		[
+			`${report.weeks.length} semanas completas · entrega ${report.leadTimeWeeks} semanas + revisión ${report.reviewWeeks} · agrupado por ${report.groupBy === 'paper' ? 'papel' : 'ítem'}`,
+		],
+		[],
+	];
+	return [...basis, header, ...body];
+}

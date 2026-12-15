@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+	completeWeeks,
 	consumedVsBought,
+	purchaseReport,
+	reportSheetRows,
 	localDate,
 	reorderSuggestion,
 	weekStart,
@@ -118,5 +121,48 @@ describe('reorderSuggestion', () => {
 
 	it('sin uso no hay cobertura que calcular', () => {
 		expect(reorderSuggestion({ stock: 10, weeklyUsed: [0, 0, 0, 0, 0, 0] }).coverageWeeks).toBeNull();
+	});
+});
+
+describe("purchaseReport", () => {
+	it("solo usa semanas completas del período", () => {
+		// miércoles 2026-12-02 a martes 2026-12-22: completas solo las del 7 y del 14
+		expect(completeWeeks("2026-12-02", "2026-12-22")).toEqual(["2026-12-07", "2026-12-14"]);
+	});
+
+	it("junta flujo, stock y sugerencia; incluye papel quieto con stock", () => {
+		const week = (d: string) => `${d}T15:00:00Z`;
+		const txs = [
+			// 6 semanas completas de uso parejo de couché (100 por semana), lunes 2026-11-02 en adelante
+			...["2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07"].map((d) =>
+				tx("a", "issue_external_ot", 100, week(d)),
+			),
+			tx("a", "purchase", 400, week("2026-11-03"), 80),
+			// semana en curso (no completa): no entra en el promedio
+			tx("a", "consumption", 999, week("2026-12-15")),
+		];
+		const lots = [
+			{ item_id: "a", quantity_available: 50 },
+			{ item_id: "b", quantity_available: 100 },
+			{ item_id: "c", quantity_available: 30 },
+		];
+		const r = purchaseReport({ txs, items, lots, from: "2026-11-02", to: "2026-12-16", groupBy: "paper" });
+		expect(r.weeks).toHaveLength(6);
+		const couche = r.rows[0];
+		expect(couche.used).toBe(1599); // el período sí incluye la semana en curso
+		expect(couche.stock).toBe(150); // dos proveedores
+		expect(couche.reorder.avgWeekly).toBe(100); // pero el promedio no
+		expect(couche.reorder.suggestedOrder).toBe(150); // 300 − 150
+		const bond = r.rows.find((x) => x.label.startsWith("Bond"))!;
+		expect([bond.used, bond.stock, bond.reorder.coverageWeeks]).toEqual([0, 30, null]);
+	});
+
+	it("la planilla lleva la base del cálculo y no inventa sugerencias", () => {
+		const r = purchaseReport({ txs: [], items, lots: [{ item_id: "c", quantity_available: 30 }], from: "2026-12-01", to: "2026-12-16", groupBy: "item" });
+		const sheet = reportSheetRows(r);
+		expect(String(sheet[0][0])).toContain("2026-12-01");
+		expect(sheet[3][0]).toBe("Papel");
+		expect(sheet[4][12]).toBeNull();
+		expect(String(sheet[4][13])).toContain("Menos de 6 semanas");
 	});
 });
