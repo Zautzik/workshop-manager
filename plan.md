@@ -305,7 +305,7 @@ WhatsApp tokens once before go-live (they lived in dev `.env` files).
 Run `node scripts/verify-csp-wiring.cjs`.
 *Done when:* a checklist of env vars signed off; old keys revoked.
 
-**B6 · CI that actually runs (S).** CI failed in Nov for missing GitHub
+**B6 · CI that actually runs (S).** ✅ 2026-12-15: green on every master push since 2026-12-01 (last: run 49312787187 on `d768e6b`) — typecheck, lint, duplicate-migration check, unit tests, production build + dev-bypass guard, CSP wiring, static auth/role coverage. Owner chose no secrets on GitHub (Q20, 2026-12-04): the dead-function check, the only step that needs them, is skipped there with a visible warning and runs locally after each migration. The phone-layout job stays local (it needs a running app). Was: CI failed in Nov for missing GitHub
 secrets (`NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`) — **Owner**
 adds them (or point CI at a throwaway project). Add `npm run qa:layout:phone`
 as an optional job.
@@ -756,7 +756,8 @@ Ordered by value to the shop.
 | 2026-12-02 | B9 leftovers written (flag in review, `planta_live`, press-hour, labour, snapshot); tests wait for Docker | (this commit) |
 | 2026-12-10 | Stage 1: Abastecimiento role + «Retiro para OT externa»; 2 migrations on the cloud; integration files run one at a time | b7fea36 |
 | 2026-12-14 | Stage 1: physical count with admin approval and the ±2%-per-paper test (Inventario → Conteo); migration `20261214120000` on the cloud | 2fd37c6 |
-| 2026-12-14 | Stage 1: stock per paper across all suppliers (Inventario → Por papel); Abastecimiento sees purchase costs only | (this commit) |
+| 2026-12-14 | Stage 1: stock per paper across all suppliers (Inventario → Por papel); Abastecimiento sees purchase costs only | d768e6b |
+| 2026-12-15 | B6 closed: CI already green on master without secrets (owner Q20); plan updated | (this commit) |
 | 2026-12-10 | B9 leftovers tested (6 red→green) and committed; 2 stale integration fixtures fixed (label closure ran for the first time since October) | (this commit) |
 | 2026-12-02 | README, NOTES (§23–§26), MASTERCLASS and this plan brought up to date | (this commit) |
 | 2026-11-28 | PR #3: WhatsApp claim before processing; master merged (owner settled the key scheme and both bodega layers); OT cancel, rollback reversal, split lineage. Migrations `20261115120000` (recorded) and `20261128120000` (renamed from a duplicate version) on the cloud | fe6349a |
