@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
 	Check,
 	Copy,
@@ -55,7 +55,7 @@ interface Lote {
 	id: string;
 	lot_number: string;
 	quantity_available: number;
-	/** Lo que se puede tomar: el saldo con lo reservado descontado. */
+	/** El saldo con lo reservado descontado. Informa: reservar no bloquea. */
 	libre: number;
 	reservado: number;
 	certification_expires_on: string | null;
@@ -101,6 +101,7 @@ export function ComprasDialog({ ot, open, onOpenChange, onDone }: Props) {
 	 */
 	const [sugerenciaDescartada, setSugerenciaDescartada] = useState(false);
 
+	const queryClient = useQueryClient();
 	const { data, isLoading } = useQuery({
 		queryKey: ['requisitos', ot?.id],
 		enabled: !!ot?.id && open,
@@ -140,6 +141,16 @@ export function ComprasDialog({ ot, open, onOpenChange, onDone }: Props) {
 			const res = await fetch('/api/inventory/lots?con_saldo=1&limit=200');
 			if (!res.ok) return [] as Lote[];
 			return ((await res.json()).data ?? []) as Lote[];
+		},
+	});
+
+	const { data: cortas = [] } = useQuery({
+		queryKey: ['inventory', 'reservations', 'ot', ot?.id],
+		enabled: open && !!ot,
+		queryFn: async () => {
+			const res = await fetch(`/api/lots/reserve?ot_id=${ot!.id}`);
+			if (!res.ok) return [];
+			return (((await res.json()).data ?? []) as { id: string; lot_number: string; faltan: number }[]).filter((r) => Number(r.faltan) > 0);
 		},
 	});
 
@@ -207,10 +218,11 @@ export function ComprasDialog({ ot, open, onOpenChange, onDone }: Props) {
 		// si el guardado falla no hay que comprometer nada.
 		//
 		// Es mejor esfuerzo a propósito: el requisito ya quedó registrado, y si
-		// una reserva no entra —porque alguien tomó el papel primero— eso se
+		// una reserva no entra —porque el lote no tiene tanto— eso se
 		// avisa sin deshacer lo que sí se guardó.
 		const deBodega = reqs.filter((r) => r.source === 'bodega' && r.lotId);
 		const noReservados: string[] = [];
+		const avisos: string[] = [];
 		for (const r of deBodega) {
 			const res = await fetch('/api/lots/reserve', {
 				method: 'POST',
@@ -221,10 +233,9 @@ export function ComprasDialog({ ot, open, onOpenChange, onDone }: Props) {
 					quantity: r.quantity && r.quantity > 0 ? r.quantity : 1,
 				}),
 			});
-			if (!res.ok) {
-				const eb = await res.json().catch(() => null);
-				noReservados.push(eb?.error ?? r.description);
-			}
+			const eb = await res.json().catch(() => null);
+			if (!res.ok) noReservados.push(eb?.error ?? r.description);
+			else if (eb?.aviso) avisos.push(eb.aviso);
 		}
 
 		toast.success(b.resumen);
@@ -237,6 +248,10 @@ export function ComprasDialog({ ot, open, onOpenChange, onDone }: Props) {
 				`${deBodega.length === 1 ? 'Un lote queda comprometido' : `${deBodega.length} lotes quedan comprometidos`} con esta OT.`,
 			);
 		}
+
+		if (avisos.length > 0) toast.warning(avisos.join(' · '), { duration: 9000 });
+		queryClient.invalidateQueries({ queryKey: ['inventory', 'reservations'] });
+		queryClient.invalidateQueries({ queryKey: ['lotes-con-saldo'] });
 
 		setEsPropuesta(false);
 		// El estado que cuenta es el que confirmó el servidor con este guardado,
@@ -257,6 +272,13 @@ export function ComprasDialog({ ot, open, onOpenChange, onDone }: Props) {
 						{stageSummary(estado)}
 					</DialogDescription>
 				</DialogHeader>
+
+				{cortas.length > 0 && (
+					<p className="rounded-md border border-red-500/40 bg-red-500/5 px-3 py-2 text-xs text-red-700 dark:text-red-400">
+						El papel reservado para esta OT ya no alcanza:{' '}
+						{cortas.map((c) => `faltan ${Number(c.faltan).toLocaleString('es-CL')} del lote ${c.lot_number}`).join(', ')}.
+					</p>
+				)}
 
 				{/* Que la lista es una propuesta y no un registro tiene que decirse:
 				    si no, alguien la cierra creyendo que ya estaba guardada. */}
@@ -399,8 +421,8 @@ export function ComprasDialog({ ot, open, onOpenChange, onDone }: Props) {
 												<option value="">¿De qué lote sale?</option>
 												{lotes.map((l) => {
 													const cert = certStatus(l.certification_expires_on);
-													// Lo LIBRE, no lo físico: ofrecer papel comprometido con
-													// otra orden es prometer algo que no está.
+													// Lo libre a la vista y lo comprometido al lado: se puede
+													// elegir igual, sabiendo que otra OT lo espera.
 													const libre = Number(l.libre ?? l.quantity_available);
 													const comprometido = Number(l.reservado ?? 0);
 													return (

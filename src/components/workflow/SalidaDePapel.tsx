@@ -227,6 +227,7 @@ export function SalidaDePapel({ otId, toStatus, movedUnits, onChange }: Props) {
 												{l.lot_number} — {l.item_name} — {fmt(l.available, 2)} {l.unit}
 												{l.availableSheets != null ? ` (${fmt(l.availableSheets)} pl.)` : ''}
 												{l.reservedForOT > 0 ? ' · reservado para esta OT' : l.matchesSpec ? ' · mismo papel' : ''}
+												{l.reservedForOthers.length > 0 ? ' · reservado para otra OT' : ''}
 												{l.blocked_reason ? ' · retenido' : ''}
 											</option>
 										))}
@@ -259,6 +260,14 @@ export function SalidaDePapel({ otId, toStatus, movedUnits, onChange }: Props) {
 							{lot && qty != null && lot.perSheet !== 1 && (
 								<p className="text-[11px] tabular-nums text-muted-foreground">
 									≈ {fmt(qty, 2)} {lot.unit} de este lote
+								</p>
+							)}
+							{lot && lot.reservedForOthers.length > 0 && (
+								<p className="text-[11px] text-amber-700 dark:text-amber-400">
+									Reservado para {lot.reservedForOthers.map((o) => `OT ${o.otNumber} (${fmt(o.quantity, 2)} ${lot.unit})`).join(', ')}.
+									{qty != null && qty > lot.available - lot.reservedForOthers.reduce((s, o) => s + o.quantity, 0)
+										? ' Con esta salida quedará corta: puedes seguir, y se avisa.'
+										: ''}
 								</p>
 							)}
 							{needsOverride(lot) && (

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { units } from '@/lib/limits';
 import { requireAuth, isAuthError } from '@/lib/api-middleware';
 import { supabaseAdmin } from '@/integrations/supabase/server';
+import { takenWarning } from '@/lib/reservations-server';
 import { MOVEMENT_TYPE_CODE_VALUES } from '@/types/movement-type-code';
 
 export const dynamic = 'force-dynamic';
@@ -143,22 +144,22 @@ export async function POST(req: NextRequest) {
     if (error) {
       // Traducido por si el trigger rechaza algo que el Zod de arriba no
       // alcanzó a nombrar -- el mismo principio que ya aplica ot_requirements.
-      // El caso de la reserva es un 409 (conflicto con otra OT), no un 500:
-      // no es un error del servidor, es información que el operador puede
-      // actuar -- misma razón que el 409 del pre-chequeo de saldo, arriba.
-      if (/committed to other work orders/i.test(error.message)) {
-        return NextResponse.json(
-          { error: 'Ese lote tiene material reservado para otra OT; este movimiento se llevaría stock comprometido.' },
-          { status: 409 },
-        );
-      }
       const humano = /requires lot_id/i.test(error.message)
         ? 'Este movimiento necesita el lote del que sale, para poder descontarlo.'
         : error.message;
       return NextResponse.json({ error: humano }, { status: 500 });
     }
 
-    return NextResponse.json(data, { status: 201 });
+    // Lo reservado para otra OT no frena la salida: se dice a quién dejó corta.
+    const aviso = tx.lot_id
+      ? await takenWarning({
+          lotId: tx.lot_id,
+          taken: Number((data as { reserved_taken?: number }).reserved_taken ?? 0),
+          otId: tx.work_order_id,
+          externalOt: tx.tx_type === 'issue_external_ot' ? tx.reference_code : null,
+        })
+      : null;
+    return NextResponse.json({ ...data, ...(aviso ? { aviso } : {}) }, { status: 201 });
   } catch {
     return NextResponse.json({ error: 'No se pudo registrar el movimiento' }, { status: 500 });
   }

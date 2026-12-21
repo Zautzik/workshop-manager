@@ -1,59 +1,32 @@
 #!/usr/bin/env node
 /**
- * Regression check: a manual inventory movement must not be able to consume
- * material another OT has reserved — even when two such movements race for
- * the same lot at the same instant.
+ * Regression check: reservations warn, they don't block (owner, 2026-12-21).
+ * When two manual movements race for the same lot, what each one took from
+ * another OT's reservation must add up exactly, and the physical balance must
+ * never go below zero.
  *
- * Exercises supabase/migrations/20260905120000_reserva_protege_todo_movimiento.sql
- * directly against `inventory_stock_transactions` (the same table
- * POST /api/inventory/transactions writes to), so it validates the trigger
- * fix without needing the Next.js app running.
+ * Exercises the trigger sync_inventory_lot_quantities()
+ * (supabase/migrations/20261221120000_reservas_avisan_no_bloquean.sql) through
+ * `inventory_stock_transactions`, the table every channel writes to, so it
+ * doesn't need the Next.js app running.
  *
- * Background: /api/lots/scan (QR scan) goes through consumir_lote(), which
- * already respects inventory_reservations. The admin panel's manual
- * "Crear movimiento de stock" (POST /api/inventory/transactions) inserts
- * into inventory_stock_transactions directly and never called consumir_lote
- * — the only guard was sync_inventory_lot_quantities(), which checked
- * quantity_available but had never heard of inventory_reservations. Two
- * people acting on the same lot at once (one holding a reservation, one
- * logging a manual consumption against the same lot for a different OT)
- * could siphon off committed stock. The fix moves the reservation check
- * into that trigger, so it applies no matter which path wrote the row.
+ * SAFETY: writes and deletes real rows. The credentials come from
+ * `supabase status`, which only knows the stack on this machine, and the host
+ * is checked again below.
  *
- * SAFETY: writes and deletes real rows. Refuses to run against anything
- * that isn't localhost/127.0.0.1 — never point this at a shared/remote
- * Supabase project.
- *
- * Requires a local Supabase stack: `npx supabase start`, with
- * NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY in .env.local
- * (`npx supabase status` prints both).
- *
- * Usage: node scripts/verify-lot-reservation-race.mjs
+ * Usage: npx supabase start && node scripts/verify-lot-reservation-race.mjs
  * Exit:  0 pass, 1 fail
  */
 
-import fs from 'node:fs';
-import path from 'node:path';
+import { execSync } from 'node:child_process';
 
-const raiz = path.resolve(new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
-
-function leerEnv() {
-	const archivo = path.join(raiz, '.env.local');
-	const texto = fs.readFileSync(archivo, 'utf8');
-	return Object.fromEntries(
-		texto
-			.split('\n')
-			.filter((l) => l.includes('=') && !l.trim().startsWith('#'))
-			.map((l) => {
-				const i = l.indexOf('=');
-				return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^["']|["']$/g, '')];
-			}),
-	);
+const env = {};
+for (const linea of execSync('npx supabase status -o env', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n')) {
+	const m = linea.match(/^([A-Z_]+)="?(.*?)"?\s*$/);
+	if (m) env[m[1]] = m[2];
 }
-
-const env = leerEnv();
-const URL_BASE = env.NEXT_PUBLIC_SUPABASE_URL;
-const LLAVE = env.SUPABASE_SERVICE_ROLE_KEY;
+const URL_BASE = env.API_URL;
+const LLAVE = env.SERVICE_ROLE_KEY;
 
 if (!URL_BASE || !LLAVE) {
 	console.error('Faltan NEXT_PUBLIC_SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY en .env.local');
@@ -140,50 +113,46 @@ async function main() {
 	if (!reserva.ok) return bad(`reservar_lote -> ${reserva.status} ${reserva.text}`);
 	ok('OT-A reserva 80/100 -> quedan 20 libres para cualquier otra OT');
 
-	// Dos movimientos MANUALES (el camino que no pasa por consumir_lote) contra
-	// OT-B, 15 cada uno. Ninguno excede el saldo bruto (100) por sí solo, pero
-	// juntos (30) exceden lo LIBRE (20) -- la condición que el trigger viejo no
-	// sabía mirar. Se disparan a la vez: la protección tiene que sostenerse bajo
-	// dos transacciones compitiendo por el mismo lote, no sólo con una sola.
-	const movimiento = () =>
+	// Dos movimientos MANUALES a la vez contra OT-B, 15 cada uno. La reserva
+	// avisa, no bloquea (dueño, 2026-12-21): entran los dos. Lo que tiene que
+	// sostenerse compitiendo por el mismo lote es la CUENTA: el primero usa lo
+	// libre (0 tomado) y el segundo se pasa en 10. Si alguno midiera un saldo
+	// viejo, la suma no daría 10.
+	const movimiento = (quantity) =>
 		post('inventory_stock_transactions', {
 			item_id: itemId,
 			lot_id: lotId,
 			tx_type: 'consumption',
-			quantity: 15,
+			quantity,
 			work_order_id: otBId,
 			reference_code: `TEST-RACE-${sufijo}`,
 		});
+	const saldo = async () => Number((await get(`inventory_lots?id=eq.${lotId}&select=quantity_available`))[0].quantity_available);
 
-	const [r1, r2] = await Promise.all([movimiento(), movimiento()]);
-	const exitos = [r1, r2].filter((r) => r.ok);
-	const rechazos = [r1, r2].filter((r) => !r.ok);
-
-	if (exitos.length === 1 && rechazos.length === 1) {
-		ok('exactamente uno de los dos movimientos concurrentes se aceptó');
+	const juntos = await Promise.all([movimiento(15), movimiento(15)]);
+	if (juntos.every((r) => r.ok)) {
+		ok('los dos movimientos concurrentes entraron: la reserva no bloquea');
+		const tomado = juntos.reduce((s, r) => s + Number(r.json[0].reserved_taken), 0);
+		if (tomado === 10) ok('entre los dos quedaron registrados 10 tomados de la reserva de OT-A');
+		else bad(`se esperaban 10 tomados de la reserva; quedaron ${tomado}`);
 	} else {
-		bad(`se esperaba 1 aceptado / 1 rechazado; se obtuvo ${exitos.length} aceptado(s) / ${rechazos.length} rechazado(s)`);
-		console.error('    r1:', r1.status, r1.text);
-		console.error('    r2:', r2.status, r2.text);
+		bad(`se esperaban 2 aceptados: ${juntos.map((r) => `${r.status} ${r.text}`).join(' | ')}`);
 	}
+	const trasDos = await saldo();
+	if (trasDos === 70) ok('quedan 70');
+	else bad(`quedaron ${trasDos}, se esperaban 70`);
 
-	if (rechazos.length > 0) {
-		if (/committed to other work orders/i.test(rechazos[0].text)) {
-			ok('el rechazo es por la reserva, con el mensaje esperado');
-		} else {
-			bad(`el rechazo no menciona la reserva -- ¿fue por otro motivo? ${rechazos[0].text}`);
-		}
-	}
-
-	const [lotFinal] = await get(`inventory_lots?id=eq.${lotId}&select=quantity_available`);
-	const esperado = 85; // 100 - 15 del único movimiento que debió entrar
-	if (Number(lotFinal.quantity_available) === esperado) {
-		ok(`quantity_available terminó en ${esperado} (sólo el movimiento aceptado descontó)`);
-	} else {
-		bad(`quantity_available terminó en ${lotFinal.quantity_available}, se esperaba ${esperado}`);
-	}
+	// El saldo físico sí es un límite: 60 + 60 sobre 70, entra uno solo.
+	const grandes = await Promise.all([movimiento(60), movimiento(60)]);
+	const rechazos = grandes.filter((r) => !r.ok);
+	if (rechazos.length === 1 && /Insufficient stock/i.test(rechazos[0].text)) ok('de dos salidas de 60 entró una; la otra se rechazó por saldo');
+	else bad(`se esperaba 1 rechazo por saldo: ${grandes.map((r) => `${r.status} ${r.ok ? '' : r.text}`).join(' | ')}`);
+	const final = await saldo();
+	if (final === 10) ok('quedan 10: el lote nunca baja de cero');
+	else bad(`quedaron ${final}, se esperaban 10`);
 
 	if (fail === 0) {
+		await del('notifications', `resource_id=eq.${lotId}`);
 		await del('inventory_stock_transactions', `reference_code=eq.TEST-RACE-${sufijo}`);
 		await del('inventory_reservations', `lot_id=eq.${lotId}`);
 		await del('inventory_lots', `id=eq.${lotId}`);

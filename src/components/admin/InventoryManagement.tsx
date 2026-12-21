@@ -573,13 +573,15 @@ const InventoryManagement = () => {
       body: JSON.stringify(payload),
     });
 
+    const body = await res.json().catch(() => null);
     if (!res.ok) {
-      const body = await res.json().catch(() => null);
       toast.error(body?.error || 'No se pudo registrar el movimiento');
       return;
     }
 
     toast.success('Movimiento de stock registrado');
+    if (body?.aviso) toast.warning(body.aviso, { duration: 9000 });
+    queryClient.invalidateQueries({ queryKey: ['inventory', 'reservations'] });
     refetchAllInventoryData();
     resetTxForm();
   };
@@ -625,6 +627,7 @@ const InventoryManagement = () => {
 
             <TabsContent value="lots" className="space-y-4">
               <LotsTab
+                ots={ots}
                 lots={lots}
                 lotsLoading={lotsLoading}
                 lotsError={lotsError}

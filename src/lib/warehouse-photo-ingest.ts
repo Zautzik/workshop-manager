@@ -170,6 +170,9 @@ export async function processWarehousePhoto(input: FotoEntrante): Promise<Result
 			.select('ot_id, quantity, ots(ot_number)')
 			.eq('lot_id', lote.id)
 			.eq('status', 'activa')
+			// Una reserva para una OT de papel no puede ser destino de la foto: no
+			// hay OT en la app donde cargar el consumo.
+			.not('ot_id', 'is', null)
 			.gt('expires_at', new Date().toISOString()),
 		supabaseAdmin
 			.from('ot_requirements')

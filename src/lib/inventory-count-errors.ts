@@ -19,7 +19,7 @@ export function countErrorStatus(err: DbError | null | undefined): number {
       return 400; // cantidad negativa
   }
   // El trigger de stock usa el RAISE por defecto (P0001) en inglés.
-  if (/Insufficient stock|committed to other work orders/i.test(err?.message ?? '')) return 409;
+  if (/Insufficient stock/i.test(err?.message ?? '')) return 409;
   return 500;
 }
 
@@ -27,9 +27,6 @@ export function countErrorMessage(err: DbError | null | undefined): string {
   const m = err?.message ?? '';
   if (/Insufficient stock/i.test(m)) {
     return 'El lote ya no tiene esa cantidad: hubo retiros después del conteo que dejan el saldo bajo la diferencia. Cuenta el lote de nuevo.';
-  }
-  if (/committed to other work orders/i.test(m)) {
-    return 'Parte del lote está reservada para una OT: el ajuste no puede tocar lo reservado.';
   }
   return m || 'Error al resolver el conteo';
 }

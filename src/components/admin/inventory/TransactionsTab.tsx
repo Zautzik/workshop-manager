@@ -44,8 +44,14 @@ export function TransactionsTab({
               <TableCell>{txTypeLabel[tx.tx_type] ?? tx.tx_type}</TableCell>
               <TableCell>{tx.item_name}</TableCell>
               <TableCell>{tx.lot_number || '-'}</TableCell>
-              <TableCell className="text-right tabular-nums">{Number(tx.quantity).toFixed(3)} {tx.unit}</TableCell>
-              <TableCell>{tx.ot_number ? `${tx.ot_number} (${tx.client_name || 'Sin cliente'})` : '-'}</TableCell>
+              <TableCell className="text-right tabular-nums">{Number(tx.quantity).toFixed(3)} {tx.unit}
+                {Number(tx.reserved_taken) > 0 && (
+                  <div className="text-[11px] text-amber-700 dark:text-amber-400">
+                    {Number(tx.reserved_taken).toLocaleString('es-CL', { maximumFractionDigits: 2 })} eran de otra OT
+                  </div>
+                )}
+              </TableCell>
+              <TableCell>{tx.ot_number ? `${tx.ot_number} (${tx.client_name || 'Sin cliente'})` : tx.tx_type === 'issue_external_ot' && tx.reference_code ? `${tx.reference_code} (OT de papel)` : '-'}</TableCell>
               <TableCell className="text-right tabular-nums">{formatCLP(Number(tx.estimated_total_cost || 0))}</TableCell>
             </TableRow>
           ))}

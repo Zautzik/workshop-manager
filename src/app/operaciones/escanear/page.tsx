@@ -112,6 +112,7 @@ function EscanearInner() {
 
 		setUltimo(b.consumo);
 		toast.success(`${b.consumo.lot_number} → ${b.consumo.ot_number}`);
+		if (b.aviso) toast.warning(b.aviso, { duration: 9000 });
 		// Listo para el siguiente pallet sin tocar nada más.
 		setCodigo('');
 		setCantidad('');

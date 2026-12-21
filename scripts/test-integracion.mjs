@@ -98,6 +98,8 @@ const INTEGRATION_FILES = [
 	// Etapa 1: rol Abastecimiento y retiro para OT externa (Q&A 2026-12-04).
 	'src/__tests__/abastecimiento.test.ts',
 	'src/__tests__/conteo-inventario.test.ts',
+	// Las reservas avisan, no bloquean (dueño, 2026-12-21).
+	'src/__tests__/reservas-avisan.test.ts',
 	'src/__tests__/stock-por-papel.test.ts',
 	'src/__tests__/reportes-compra.test.ts',
 ];

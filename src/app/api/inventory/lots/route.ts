@@ -46,9 +46,8 @@ export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams;
   const limite = Math.min(Number(q.get('limit')) || 200, 500);
 
-  // `inventory_lots_disponibilidad` en vez de la tabla: trae `libre`, que es
-  // el saldo con lo reservado descontado. Prometer sobre `quantity_available`
-  // es prometer papel que ya está comprometido con otra orden.
+  // `inventory_lots_disponibilidad` en vez de la tabla: trae `reservado` y
+  // `libre` junto al saldo, para que quien elige vea lo comprometido.
   let consulta = supabaseAdmin
     .from('inventory_lots_disponibilidad')
     .select(
@@ -62,8 +61,8 @@ export async function GET(req: NextRequest) {
     .limit(limite);
 
   // Sin saldo no hay nada que etiquetar ni que consumir; se piden aparte.
-  // «Con saldo» pasa a significar «se puede tomar», no «existe físicamente».
-  if (q.get('con_saldo') === '1') consulta = consulta.gt('libre', 0);
+  // Un lote reservado entero igual aparece: la reserva avisa, no bloquea.
+  if (q.get('con_saldo') === '1') consulta = consulta.gt('quantity_available', 0);
 
   // La vista no trae `material_kind` en su propia fila —vive en el ítem,
   // embebido— así que filtrar por familia se resuelve en dos pasos: primero

@@ -12,6 +12,7 @@ import { Lock, Plus, Printer, ShieldAlert } from 'lucide-react';
 import { certStatus } from '@/lib/purchasing';
 import { EtiquetaLote } from '@/components/bodega/EtiquetaLote';
 import { formatCLP } from '@/lib/format';
+import { ReservasDialog } from './ReservasDialog';
 
 export function LotsTab({
   lots,
@@ -19,8 +20,10 @@ export function LotsTab({
   lotsError,
   refetchLots,
   onAddLot,
+  ots,
 }: {
   lots: any[];
+  ots: any[];
   lotsLoading: boolean;
   lotsError: boolean;
   refetchLots: () => void;
@@ -29,6 +32,12 @@ export function LotsTab({
   const [selectedLots, setSelectedLots] = useState<Set<string>>(new Set());
   const [lotSearch, setLotSearch] = useState('');
   const [lotOnlyProblem, setLotOnlyProblem] = useState(false);
+  const [onlyShort, setOnlyShort] = useState(false);
+  const [reservasDe, setReservasDe] = useState<string | null>(null);
+
+  // Hay más papel reservado que papel: alguna OT se va a quedar corta.
+  const isShort = (lot: any) => Number(lot.reservado ?? 0) > Number(lot.quantity_available ?? 0);
+  const shortCount = lots.filter(isShort).length;
 
   // Lo que no se puede usar arriba: es trabajo, no información — mismo
   // criterio que la pantalla de impresión que se fusiona acá.
@@ -45,13 +54,14 @@ export function LotsTab({
     const query = lotSearch.trim().toLowerCase();
     return lots.filter((lot: any) => {
       if (lotOnlyProblem && !idsConProblema.has(lot.id)) return false;
+      if (onlyShort && !isShort(lot)) return false;
       if (!query) return true;
       const numero = String(lot.lot_number ?? '').toLowerCase();
       const nombre = String(lot.inventory_items?.name ?? '').toLowerCase();
       const proveedor = String(lot.supplier_name ?? '').toLowerCase();
       return numero.includes(query) || nombre.includes(query) || proveedor.includes(query);
     });
-  }, [lots, lotSearch, lotOnlyProblem, idsConProblema]);
+  }, [lots, lotSearch, lotOnlyProblem, onlyShort, idsConProblema]);
 
   const toggleLotSelection = (id: string) =>
     setSelectedLots((s) => {
@@ -121,6 +131,21 @@ export function LotsTab({
         </Card>
       )}
 
+      {shortCount > 0 && (
+        <Card className="border-amber-500/40 bg-amber-500/5 print:hidden">
+          <CardContent className="flex items-start gap-2 py-3">
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <p className="text-sm text-amber-800 dark:text-amber-300">
+              <span className="font-semibold">{shortCount}</span>{' '}
+              {shortCount === 1 ? 'lote tiene' : 'lotes tienen'} más papel reservado del que hay: alguna OT quedará corta.{' '}
+              <button type="button" onClick={() => setOnlyShort((v) => !v)} className="tap font-semibold underline underline-offset-2">
+                {onlyShort ? 'Ver todos' : 'Ver sólo éstos'}
+              </button>
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
       <div className="print:hidden">
         <Table>
           <TableHeader>
@@ -142,28 +167,30 @@ export function LotsTab({
                   se mostraba quantity_available (auditoría 2026-08). */}
               <TableHead className="text-right">Recibido</TableHead>
               <TableHead className="text-right">Disponible</TableHead>
+              <TableHead className="text-right">Reservado</TableHead>
               <TableHead className="text-right">Costo unitario</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {lotsLoading && (
-              <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">Cargando lotes…</TableCell></TableRow>
+              <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground py-8">Cargando lotes…</TableCell></TableRow>
             )}
             {lotsError && (
-              <TableRow><TableCell colSpan={7} className="text-center text-red-600 py-8">
+              <TableRow><TableCell colSpan={9} className="text-center text-red-600 py-8">
                 No se pudieron cargar los lotes. <button className="underline" onClick={() => refetchLots()}>Reintentar</button>
               </TableCell></TableRow>
             )}
             {!lotsLoading && !lotsError && lots.length === 0 && (
-              <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">Sin lotes todavía.</TableCell></TableRow>
+              <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground py-8">Sin lotes todavía.</TableCell></TableRow>
             )}
             {!lotsLoading && !lotsError && lots.length > 0 && lotsVisibles.length === 0 && (
-              <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">Nada calza con esa búsqueda o filtro.</TableCell></TableRow>
+              <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground py-8">Nada calza con esa búsqueda o filtro.</TableCell></TableRow>
             )}
             {lotsVisibles.map((lot: any) => {
               const estado = certStatus(lot.certification_expires_on);
               const bloqueado = !!lot.blocked_reason;
-              const disponible = Number(lot.libre ?? lot.quantity_available ?? 0);
+              const disponible = Number(lot.quantity_available ?? 0);
+              const reservado = Number(lot.reservado ?? 0);
               return (
                 <TableRow key={lot.id} className={bloqueado ? 'bg-red-500/5' : undefined}>
                   <TableCell>
@@ -194,6 +221,21 @@ export function LotsTab({
                   </TableCell>
                   <TableCell className="text-right tabular-nums text-muted-foreground">{Number(lot.quantity_received || 0).toFixed(3)}</TableCell>
                   <TableCell className={`text-right tabular-nums font-medium ${disponible <= 0 ? 'text-muted-foreground' : ''}`}>{disponible.toFixed(3)}</TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    <button
+                      type="button"
+                      onClick={() => setReservasDe(lot.id)}
+                      aria-label={`Reservas del lote ${lot.lot_number}`}
+                      className={`tap underline underline-offset-2 ${isShort(lot) ? 'font-medium text-red-600 dark:text-red-400' : reservado > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground'}`}
+                    >
+                      {reservado > 0 ? reservado.toLocaleString('es-CL', { maximumFractionDigits: 2 }) : 'Reservar'}
+                    </button>
+                    {isShort(lot) && (
+                      <div className="text-[10px] text-red-600 dark:text-red-400">
+                        faltan {(reservado - disponible).toLocaleString('es-CL', { maximumFractionDigits: 2 })}
+                      </div>
+                    )}
+                  </TableCell>
                   <TableCell className="text-right tabular-nums">{formatCLP(Number(lot.unit_cost || 0))}</TableCell>
                 </TableRow>
               );
@@ -201,6 +243,13 @@ export function LotsTab({
           </TableBody>
         </Table>
       </div>
+
+      <ReservasDialog
+        lot={lots.find((l: any) => l.id === reservasDe) ?? null}
+        ots={ots}
+        onClose={() => setReservasDe(null)}
+        onChanged={refetchLots}
+      />
 
       {/* La hoja de etiquetas. Sólo existe al imprimir — ver el
           aislamiento de impresión en AppShell/Breadcrumbs, porque acá

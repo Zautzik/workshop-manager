@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { isAuthError, requireAuth } from '@/lib/api-middleware';
 import { supabaseAdmin } from '@/integrations/supabase/server';
 import { cancelledRefusal } from '@/lib/ot-cancelled';
+import { takenWarning } from '@/lib/reservations-server';
 import { decodeLotQR } from '@/lib/traceability';
 
 export const dynamic = 'force-dynamic';
@@ -81,5 +82,10 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  return NextResponse.json({ consumo: data }, { status: 201 });
+  const aviso = await takenWarning({
+    lotId: leido.lotId,
+    taken: Number((data as unknown as { reserved_taken?: number } | null)?.reserved_taken ?? 0),
+    otId: d.ot_id,
+  });
+  return NextResponse.json({ consumo: data, ...(aviso ? { aviso } : {}) }, { status: 201 });
 }

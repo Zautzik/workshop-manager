@@ -51,6 +51,8 @@ export interface PaperLot {
 	perSheet: number | null;
 	/** Lo reservado de este lote para esta OT (en la unidad del ítem). */
 	reservedForOT: number;
+	/** OTs con reserva sobre este lote, de otras: se avisa, no se bloquea. */
+	reservedForOthers: { otNumber: string; quantity: number }[];
 	/** Mismo gramaje y sustrato que la OT. */
 	matchesSpec: boolean;
 	certification_expires_on: string | null;
@@ -124,18 +126,18 @@ async function paperLots(owner: Row): Promise<PaperLot[]> {
 			.eq('inventory_items.material_kind', 'papel')
 			.order('received_date', { ascending: true, nullsFirst: false })
 			.limit(200),
-		supabaseAdmin
-			.from('inventory_reservations')
-			.select('lot_id, quantity')
-			.eq('ot_id', owner.id)
-			.eq('status', 'activa')
-			.gt('expires_at', new Date().toISOString()),
+		supabaseAdmin.from('inventory_reservas_estado' as never).select('lot_id, ot_id, ot_number, quantity'),
 	]);
 	const failed = lotsRes.error ?? resRes.error;
 	if (failed) throw new Error(`No se pudieron leer los lotes de papel: ${failed.message}`);
 
 	const reserved = new Map<string, number>();
-	for (const r of resRes.data ?? []) reserved.set(r.lot_id, (reserved.get(r.lot_id) ?? 0) + Number(r.quantity ?? 0));
+	const others = new Map<string, PaperLot['reservedForOthers']>();
+	for (const r of (resRes.data ?? []) as Row[]) {
+		const quantity = Number(r.quantity ?? 0);
+		if (r.ot_id === owner.id) reserved.set(r.lot_id, (reserved.get(r.lot_id) ?? 0) + quantity);
+		else others.set(r.lot_id, [...(others.get(r.lot_id) ?? []), { otNumber: r.ot_number, quantity }]);
+	}
 
 	const gsm = Number(owner.grammage_gsm ?? 0);
 	const substrate = String(owner.substrate_type ?? '').slice(0, 5).toLowerCase();
@@ -153,6 +155,7 @@ async function paperLots(owner: Row): Promise<PaperLot[]> {
 			availableSheets: f ? Math.floor(available / f + 1e-9) : null,
 			perSheet: f,
 			reservedForOT: reserved.get(l.id) ?? 0,
+			reservedForOthers: others.get(l.id) ?? [],
 			matchesSpec:
 				gsm > 0 && Number(item.grammage_gsm) === gsm && (!substrate || String(item.name).toLowerCase().includes(substrate)),
 			certification_expires_on: l.certification_expires_on ?? null,
@@ -162,8 +165,10 @@ async function paperLots(owner: Row): Promise<PaperLot[]> {
 	});
 	// Lo reservado para la OT primero (lo que Compras trajo para ella), después
 	// el mismo papel de la ficha, después el resto; dentro de cada grupo, el más
-	// viejo primero (ya vienen así).
-	const rank = (l: PaperLot) => (l.reservedForOT > 0 ? 0 : l.matchesSpec ? 1 : 2);
+	// viejo primero (ya vienen así). Lo reservado para otra OT se ofrece después
+	// de lo que no espera nadie.
+	const rank = (l: PaperLot) =>
+		l.reservedForOT > 0 ? 0 : (l.matchesSpec ? 1 : 3) + (l.reservedForOthers.length > 0 ? 1 : 0);
 	return lots.sort((a, b) => rank(a) - rank(b));
 }
 
