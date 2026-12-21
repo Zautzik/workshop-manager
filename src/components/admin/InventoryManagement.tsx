@@ -27,7 +27,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { cn } from '@/lib/utils';
 import { formatCLP } from '@/lib/format';
 import {
   useInventoryItems,
@@ -598,7 +597,7 @@ const InventoryManagement = () => {
         </CardHeader>
         <CardContent>
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className={cn('grid w-full', isAdmin ? 'grid-cols-7' : 'grid-cols-6')}>
+            <TabsList className="flex h-auto w-full flex-wrap justify-start">
               <TabsTrigger value="items">Ítems</TabsTrigger>
               <TabsTrigger value="by-paper">Por papel</TabsTrigger>
               <TabsTrigger value="lots">Lotes</TabsTrigger>
@@ -643,7 +642,7 @@ const InventoryManagement = () => {
             </TabsContent>
 
             <TabsContent value="counts" className="space-y-4">
-              <CountsTab lots={lots} role={role} />
+              <CountsTab lots={lots} loading={lotsLoading} failed={lotsError} role={role} />
             </TabsContent>
 
             <TabsContent value="calculator" className="space-y-4">

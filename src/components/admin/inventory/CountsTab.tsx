@@ -23,6 +23,8 @@ import { COUNT_TOLERANCE } from '@/lib/inventory-count';
 type J = Record<string, any>;
 
 interface Props {
+  loading?: boolean;
+  failed?: boolean;
   lots: J[];
   role: string | null;
 }
@@ -30,7 +32,7 @@ interface Props {
 const fmt = (n: number) => n.toLocaleString('es-CL', { maximumFractionDigits: 3 });
 const pct = (p: number | null) => (p === null ? '—' : `${p > 0 ? '+' : ''}${(p * 100).toFixed(1)}%`);
 
-export function CountsTab({ lots, role }: Props) {
+export function CountsTab({ lots, loading, failed, role }: Props) {
   const qc = useQueryClient();
   const isAdmin = role === 'admin';
   const canCount = role === 'admin' || role === 'supervisor' || role === 'abastecimiento';
@@ -192,7 +194,7 @@ export function CountsTab({ lots, role }: Props) {
               })}
               {sheet.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-3 py-6 text-center text-muted-foreground">No hay lotes con saldo.</td>
+                  <td colSpan={6} className="px-3 py-6 text-center text-muted-foreground">{loading ? 'Cargando lotes…' : failed ? 'No se pudieron cargar los lotes. Recarga la página antes de contar.' : 'No hay lotes con saldo.'}</td>
                 </tr>
               )}
             </tbody>
