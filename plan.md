@@ -62,6 +62,67 @@ Phase A's owner decisions are still open.
 
 ---
 
+## 1b. Gaps against the systems the plant uses today
+
+*Approved by the owner 2026-12-21, with the answers below; the dates are targets.
+Proposed 2026-12-16 after a read-only audit of the current inventory system,
+the current quoting and costing system and the planning workbook. No real data is loaded until gaps 1–5
+close.*
+
+A new item enters this list only if the plant uses it daily today, or if it
+feeds actual cost, and it must name the gap it replaces.
+
+| # | Gap | Stage | Due | Done when |
+| --- | --- | --- | --- | --- |
+| 1 | One purchase order covering several OTs | 1 | 2027-01-15 | One order line splits across three OTs; a short delivery names the OT missing paper |
+| 2 | Reserve paper for an OT that is not in the app | 1 | 2027-02-05 | That paper stops counting as free; withdrawing it clears the reservation |
+| 3 | Movement types for internal use and supplier returns | 1 | 2027-02-12 | Both recorded without posing as losses. First to cut |
+| 4 | Safe importer for the current system's stock file | 1 | 2027-01-29 | A closed month loads; an open month, a negative balance and a repeated code are refused |
+| 5 | ±2% test week by week | 1 | 2027-02-12 | A paper that failed in week 1 still shows it in week 3 |
+| 6 | Workshop print, by station and by delivery day | 2 | 2027-04-09 | The planning manager accepts it |
+| 7 | The plant's varnish types | 2 | 2027-04-09 | They show on all three daily prints |
+| 8 | OTs with several parts | 2 | 2027-05-07 | Cover and inside pages keep their own paper, machine and cost |
+| 9 | Quote alternatives | 2 | 2027-05-07 | One quote holds several quantities and one is accepted |
+| 10 | Complete actual cost: plates, and a «partial» margin state | 2 | 2027-05-28 | An OT with missing reports never reads as measured |
+| 11 | Consigned inks | before switch-off | — | Ink stays the supplier's until it is charged to an OT |
+| 12 | Commissions by the plant's real rule | before switch-off | — | One month matches today's calculation |
+
+**Decided 2026-12-21 (Owner):** one item per paper, with the supplier on each
+lot. Replaces option B of 2026-12-04 (one item per paper + supplier). It matches
+the current system's one code per paper. A paper that really behaves differently
+on press gets its own item, created on purpose.
+
+**Owner answers, 2026-12-21** (they change the table above):
+- **1:** one delivery = one lot, handed out to OTs as it leaves the warehouse.
+  Paper is not split by OT when it is ordered or received. This replaces the
+  original test for gap 1.
+- **2:** a reservation is a warning, never a block. Today the database refuses a
+  withdrawal that uses paper reserved for another OT: change it to warn, record
+  who went ahead, and tell the other OT it is short.
+- **3:** approved.
+- **4:** negative balances are errors on our side: flag them for correction.
+- **5:** approved: each week keeps its own result.
+- **6:** approved and built 2026-12-21: Hoja de Producción → «Taller por
+  estación» (`src/lib/workshop-sheet.ts`). Pending: the planning manager's OK.
+- **7:** in-house varnish is Brillante or Opaco, a single run. UV is external.
+- **8:** approved. The parts are one job: assembled and delivered together. Same
+  for labels with several designs («motivos»).
+- **9:** approved. Alternatives vary in quantity and in quality (paper,
+  processes).
+- **10:** approved, plus a separate flag on delivered OTs with missing costs.
+- **11:** approved. Ink costs only once used.
+- **12:** the salesperson earns it, on the sale, once the client pays; it is
+  settled then. The percentage varies; what it varies by is still to be given.
+
+**Proposed dates:** count weekend 2027-02-20/21, live 2027-02-22, earliest pass
+2027-03-15. Until the current systems are switched off, the warehouse records
+paper in both.
+
+**Switch-off** comes after stage 3, not stage 2: the current costing system
+still receives the production reports until then.
+
+---
+
 ## Phase A — Owner decisions and inputs (start now; they gate the rest)
 
 These cannot be answered from code. Each one blocks a later step.
@@ -110,6 +171,7 @@ These cannot be answered from code. Each one blocks a later step.
 - **Alerts (G1/G2):** all admin users, by in-app notification (the bell).
   Caveat: when the app itself is down it cannot notify — downtime needs a
   channel outside the app (see Q&A note).
+- *(Superseded 2026-12-21: the supplier goes on the lot, not in the item; see §1b.)*
 - **Paper catalogue:** one item per material + grammage + stocked sheet size
   **+ supplier** (owner chose B). A lot = one delivery from one supplier at one
   point in time. Consequences: the count sheet and the ±2% test are per
@@ -766,6 +828,7 @@ Ordered by value to the shop.
 | 2026-12-10 | Stage 1: Abastecimiento role + «Retiro para OT externa»; 2 migrations on the cloud; integration files run one at a time | b7fea36 |
 | 2026-12-14 | Stage 1: physical count with admin approval and the ±2%-per-paper test (Inventario → Conteo); migration `20261214120000` on the cloud | 2fd37c6 |
 | 2026-12-14 | Stage 1: stock per paper across all suppliers (Inventario → Por papel); Abastecimiento sees purchase costs only | d768e6b |
+| 2026-12-21 | Gaps list approved with the owner's answers (§1b). One item per paper, supplier on the lot; purchase report split by supplier. Workshop sheet by station and delivery day. Fix: Hoja de Producción printed delivery dates one day early | (this commit) |
 | 2026-12-15 | Purchase report fixes: (1) order only below a reorder point (usage over the delivery time + safety), then up to the target — a paper with 7.8 weeks of cover no longer says «order»; (2) the importer's opening balance (`purchase`, ref `IMPORT-…`) is shown as «saldo inicial», not as bought. Docs corrected: health-check reading, WhatsApp redelivery limit, and catalogue + opening stock must go in one import. 4 tests red on the old code, green now | (this commit) |
 | 2026-12-15 | Compras → Reportes: bought vs used, stock today, weekly usage, weeks of cover and suggested order, by paper or by item, with Excel download (`/api/purchases/reports`, admin/manager/supervisor/abastecimiento). 3 unit + 4 database tests | (this commit) |
 | 2026-12-15 | Purchase reports, logic only: `src/lib/purchase-reports.ts` (consumed vs bought by item or paper, weekly usage in Chile time, cover in weeks, reorder suggestion that refuses to guess under 6 weeks of history); 10 unit tests. Routes, screen and Excel export wait for Docker | (this commit) |

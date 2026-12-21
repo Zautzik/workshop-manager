@@ -31,7 +31,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { dateToLocalIso } from '@/lib/week-dates';
-import { plantWallClockToMs, workingHoursBetween } from '@/lib/plant-calendar';
+import { deadlineDay, deadlineToMs, plantWallClockToMs, workingHoursBetween } from '@/lib/plant-calendar';
 import { formatPlantTime } from '@/lib/production-plan';
 import { PLAN_STEP_BY_KEY } from '@/lib/production-route';
 import type { Block, Lane, MaintenanceBlock } from '@/lib/production-scheduler';
@@ -45,9 +45,9 @@ function formatColor(front?: string | null, back?: string | null) {
   return `${COLOR_VALUE[front] ?? '?'}/${COLOR_VALUE[back ?? ''] ?? '0'}`;
 }
 function fmtDate(d?: string | null) {
-  if (!d) return '—';
-  const x = new Date(d);
-  return Number.isNaN(x.getTime()) ? '—' : x.toLocaleDateString('es-CL', { day: '2-digit', month: '2-digit' });
+  // La fecha elegida, no el instante: leída en hora de Chile salía un día antes.
+  const day = deadlineDay(d);
+  return day ? `${day.slice(8)}-${day.slice(5, 7)}` : '—';
 }
 const fmtH = (h: number) => h.toLocaleString('es-CL', { maximumFractionDigits: 1 });
 
@@ -234,7 +234,8 @@ export function HojaProduccion() {
                     ))}
                     {blocks.map((b, idx) => {
                       const ot = otById.get(b.otId);
-                      const late = !!ot?.deadline && new Date(ot.deadline).getTime() < b.end;
+                      const due = deadlineToMs(ot?.deadline);
+                      const late = due !== null && due < b.end;
                       const continues = b.end > dayEnd;
                       const started = b.start < dayStart;
                       const pinned = b.slotId ? slotInfo.bySlot.get(b.slotId) : undefined;

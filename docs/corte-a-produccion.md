@@ -6,6 +6,8 @@ Escrito el 2026-12-15 (plan.md D1). Las decisiones vienen de las respuestas del 
 **Regla general:** ninguna etapa empieza hasta que la anterior pasa su prueba. No hay fecha límite.
 **Producción empieza vacía.** Nada de staging se copia a producción (D3); staging queda para pruebas y capacitación.
 
+**Aprobado por el dueño el 2026-12-21; las fechas son metas:** no se cargan datos reales hasta cerrar las brechas 1 a 5 de plan.md §1b. Conteo el 20 y 21 de febrero de 2027, inicio el lunes 22 y primera aprobación posible el 15 de marzo.
+
 ---
 
 ## Antes de la etapa 1: preparar producción
@@ -21,6 +23,7 @@ Escrito el 2026-12-15 (plan.md D1). Las decisiones vienen de las respuestas del 
 | 7 | Respaldo nocturno al servidor del taller (E1) | Dev (script) + Dueño (servidor) | 7 respaldos nocturnos seguidos en el servidor |
 | 8 | Alertas: errores a la campana de los administradores, caída por correo a todos los administradores (G1/G2) | Dev | Un error de prueba y una caída de prueba avisan |
 | 9 | Imprimir el [plan de recuperación](runbook-recuperacion.md) y dejarlo en la planta (E3) | Dueño | Impreso y con contactos completados |
+| 10 | Cerrar las brechas 1, 2, 4 y 5 de plan.md §1b, con datos inventados; la 3, cerrada o descartada | Dev | Cada una pasa su prueba |
 
 ---
 
@@ -33,14 +36,15 @@ Escrito el 2026-12-15 (plan.md D1). Las decisiones vienen de las respuestas del 
 | # | Qué | Quién |
 |---|---|---|
 | 1 | Crear las cuentas (una por persona) con su rol | Dueño |
-| 2 | Preparar el Excel del catálogo: un papel por fila (material + gramaje + formato + proveedor), con su unidad (pliegos o kg), su stock mínimo y su último precio de compra. **No crear los papeles a mano antes:** el importador solo crea el lote de apertura para papeles nuevos | Dueño |
-| 3 | Cerrar bodega: nada entra ni sale durante el conteo | Abastecimiento |
+| 2 | Preparar el Excel del catálogo: un papel por fila (material + gramaje + formato, **sin separar por proveedor**: el proveedor va en cada lote) y el mismo código del sistema actual, con su unidad (pliegos o kg), su stock mínimo y su último precio de compra. **No crear los papeles a mano antes:** el importador solo crea el lote de apertura para papeles nuevos | Dueño |
+| 3 | Guardar el saldo del sistema actual y cerrar bodega: nada entra ni sale durante el conteo | Abastecimiento |
 | 4 | Contar todo. Resmas abiertas en pliegos; pallets cerrados en resmas o kg, **en la unidad del papel en la aplicación** | Abastecimiento |
 | 5 | Agregar lo contado al Excel e importarlo (Inventario → Importar): crea cada papel con un lote de apertura al **último precio de compra**, registrado como «Saldo inicial importado» (referencia `IMPORT-…`). Los reportes de compra no lo cuentan como compra | Dueño + Dev |
 | 6 | Revisar: Inventario → Por papel muestra lo contado, papel por papel | Dueño |
 
 ### Desde el lunes
 
+- Bodega registra los movimientos de papel **en los dos sistemas**: el actual sigue siendo el registro oficial y alimenta el costo de las OT.
 - Cada entrega es un lote nuevo: un proveedor, una fecha, su costo real.
 - Cada retiro de papel para una OT en papel se registra como **«Retiro para OT externa»**, con lote, cantidad y N° de OT.
 - Los ajustes de stock **solo los aprueba un administrador** (Inventario → Conteo).
@@ -56,6 +60,8 @@ Escrito el 2026-12-15 (plan.md D1). Las decisiones vienen de las respuestas del 
 ## Etapa 2: cotizaciones, OT y programación
 
 **Quiénes se suman:** ventas y el supervisor de planificación.
+
+**Antes de la fecha de corte:** cerrar las brechas 6 a 10 de plan.md §1b.
 
 | # | Qué | Quién |
 |---|---|---|
@@ -89,8 +95,10 @@ Escrito el 2026-12-15 (plan.md D1). Las decisiones vienen de las respuestas del 
 | 8 | Reunión de sí / no para dejar el sistema actual | Dueño |
 
 **Prueba para dejar el sistema actual:**
+- brechas 11 y 12 de plan.md §1b cerradas (tintas en consignación y comisiones);
+- un cierre de mes completo con las mismas cifras en los dos sistemas;
 - ningún parte perdido;
-- el costo por OT dentro del 5% de la versión en papel;
+- el costo por OT dentro del 5% del que calcula el sistema actual;
 - el stock sigue dentro del ±2%.
 
 **Facturación (Nubox):** se sigue facturando en Nubox. La aplicación factura en paralelo solo para comparar, hasta que demuestre que sirve; recién entonces se conecta, con una lista aparte para el corte de numeración.

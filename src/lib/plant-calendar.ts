@@ -219,6 +219,11 @@ export function deadlineToMs(deadline: string | null | undefined): number | null
 	return plantWallClockToMs(Number(m[1]), Number(m[2]), Number(m[3]), 24 * 60) - 1;
 }
 
+/** El día comprometido (YYYY-MM-DD), tal como se eligió: ver `deadlineToMs`. */
+export function deadlineDay(deadline: string | null | undefined): string | null {
+	return /^\d{4}-\d{2}-\d{2}/.exec(deadline ?? '')?.[0] ?? null;
+}
+
 export const MS = { HOUR: HOUR_MS, DAY: DAY_MS };
 
 /* ─── Eje de tiempo del Cronograma ─────────────────────────────────────────── */
