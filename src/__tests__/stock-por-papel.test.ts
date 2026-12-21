@@ -1,7 +1,8 @@
 /**
  * Etapa 1: stock por papel, todos los proveedores, contra la base local.
  *
- * Un ítem = un papel de un proveedor (Q10). Dos ítems del mismo Couché de dos
+ * Un ítem = un papel; el proveedor va en el lote (2026-12-21). Si el catálogo
+ * tiene el papel repetido, dos ítems del mismo Couché de dos
  * proveedores deben salir como UN papel con su saldo repartido; el costo
  * medio lo ve quien compra (Abastecimiento) y no el técnico.
  *

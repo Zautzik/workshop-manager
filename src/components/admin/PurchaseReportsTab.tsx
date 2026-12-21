@@ -8,15 +8,15 @@
  * esperar la entrega. Todo el cálculo vive en src/lib/purchase-reports.ts; la
  * planilla Excel lleva las mismas filas y la base del cálculo.
  */
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Download } from 'lucide-react';
+import { ChevronRight, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { formatCLP } from '@/lib/format';
-import { MIN_HISTORY_WEEKS, reportSheetRows, type GroupBy, type PurchaseReport } from '@/lib/purchase-reports';
+import { MIN_HISTORY_WEEKS, reportSheetRows, supplierSheetRows, type GroupBy, type PurchaseReport } from '@/lib/purchase-reports';
 
 const fmt = (n: number, d = 0) => n.toLocaleString('es-CL', { maximumFractionDigits: d });
 
@@ -31,6 +31,15 @@ export function PurchaseReportsTab() {
   const [lead, setLead] = useState(2);
   const [search, setSearch] = useState('');
   const [onlyOrder, setOnlyOrder] = useState(false);
+  const [open, setOpen] = useState<Set<string>>(new Set());
+
+  const toggle = (key: string) =>
+    setOpen((s) => {
+      const n = new Set(s);
+      if (n.has(key)) n.delete(key);
+      else n.add(key);
+      return n;
+    });
 
   const { data, isLoading, isError, error } = useQuery<{ data: PurchaseReport; warning: string | null }>({
     queryKey: ['purchases', 'reports', from, to, groupBy, lead],
@@ -63,6 +72,7 @@ export function PurchaseReportsTab() {
     const XLSX = await import('xlsx');
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(reportSheetRows(report)), 'Compras');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(supplierSheetRows(report)), 'Por proveedor');
     XLSX.writeFile(wb, `compras_${report.from}_${report.to}.xlsx`);
   };
 
@@ -135,10 +145,15 @@ export function PurchaseReportsTab() {
             <tbody className="divide-y">
               {rows.map((r) => {
                 const short = r.reorder.coverageWeeks !== null && r.reorder.coverageWeeks < report!.leadTimeWeeks;
+                const isOpen = open.has(r.key);
                 return (
-                  <tr key={r.key} className="hover:bg-muted/30">
+                  <Fragment key={r.key}>
+                  <tr className="hover:bg-muted/30">
                     <td className="max-w-xs truncate px-3 py-1.5 font-medium" title={r.label}>
-                      {r.label} <span className="text-xs font-normal text-muted-foreground">{r.unit}</span>
+                      <button type="button" onClick={() => toggle(r.key)} aria-expanded={isOpen} className="tap inline-flex items-center gap-1 text-left">
+                        <ChevronRight className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform', isOpen && 'rotate-90')} />
+                        <span>{r.label} <span className="text-xs font-normal text-muted-foreground">{r.unit}</span></span>
+                      </button>
                     </td>
                     <td className="px-3 py-1.5 text-right tabular-nums">
                       {fmt(r.bought)}
@@ -161,6 +176,21 @@ export function PurchaseReportsTab() {
                       )}
                     </td>
                   </tr>
+                  {isOpen &&
+                    r.suppliers.map((s) => (
+                      <tr key={s.supplier} className="bg-muted/20 text-xs">
+                        <td className="px-3 py-1 pl-10">{s.supplier}</td>
+                        <td className="px-3 py-1 text-right tabular-nums">
+                          {fmt(s.bought)}
+                          {s.boughtCost > 0 && <span className="ml-1 text-muted-foreground">({formatCLP(s.boughtCost)})</span>}
+                          {s.opening > 0 && <span className="ml-1 text-muted-foreground">+ {fmt(s.opening)} saldo inicial</span>}
+                        </td>
+                        <td className="px-3 py-1 text-right tabular-nums">{fmt(s.used)}</td>
+                        <td className="px-3 py-1 text-right tabular-nums">{fmt(s.stock)}</td>
+                        <td colSpan={3} />
+                      </tr>
+                    ))}
+                  </Fragment>
                 );
               })}
             </tbody>

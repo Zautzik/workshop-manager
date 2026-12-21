@@ -9,7 +9,8 @@ export const dynamic = 'force-dynamic';
 /**
  * GET /api/inventory/by-paper — stock por papel, todos los proveedores.
  *
- * Un ítem es un papel de UN proveedor (Q10, 2026-12-04); esta ruta junta los
+ * Un ítem es un papel y el proveedor va en el lote (2026-12-21); si el catálogo
+ * tiene el mismo papel repetido, esta ruta junta los
  * ítems del mismo material + gramaje + tamaño y reparte el saldo por proveedor
  * del lote. La regla vive en src/lib/paper-stock.ts. Sin parámetros.
  *

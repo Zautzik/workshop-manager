@@ -1,11 +1,11 @@
 /**
  * Stock por papel, todos los proveedores (etapa 1).
  *
- * El dueño decidió (Q10, 2026-12-04) un ítem por material + gramaje + tamaño +
- * proveedor, y un lote = una entrega de un proveedor. Eso deja el mismo papel
- * repartido en varios ítems ("Couché 150 g 72×102 – Prov. A" y "– Prov. B").
- * Para comprar hace falta la otra mirada: cuánto Couché 150 g 72×102 hay en
- * total, y de quién. Esto la arma sin tocar el catálogo.
+ * Un ítem = un papel (material + gramaje + tamaño); el proveedor va en cada
+ * lote, que es una entrega (dueño, 2026-12-21; reemplaza la Q10 del 2026-12-04,
+ * que separaba un ítem por proveedor). Esta vista responde cuánto Couché 150 g
+ * 72×102 hay en total, y de quién. Sigue juntando ítems con la misma clave: el
+ * catálogo de prueba los tiene repetidos y alguien puede crear uno de más.
  *
  * Clave del papel: material (el nombre antes del primer número, sin "Papel " ni
  * tildes) + gramaje + tamaño sin orientación (72×102 = 102×72) + unidad (no se

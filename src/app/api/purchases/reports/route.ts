@@ -63,7 +63,7 @@ export async function GET(req: NextRequest) {
 				(a, b) =>
 					supabaseAdmin
 						.from('inventory_stock_transactions')
-						.select('item_id, tx_type, quantity, unit_cost, reference_code, created_at')
+						.select('item_id, lot_id, tx_type, quantity, unit_cost, reference_code, created_at')
 						.in('tx_type', TX_TYPES)
 						.gte('created_at', fromUtc)
 						.lt('created_at', toUtc)
@@ -71,12 +71,12 @@ export async function GET(req: NextRequest) {
 						.range(a, b),
 				{ max: 200_000 },
 			),
-			fetchAll<{ item_id: string; quantity_available: number }>(
+			// Todos, también los agotados: de ellos sale el proveedor de lo ya gastado.
+			fetchAll<{ id: string; item_id: string; quantity_available: number; supplier_name: string | null }>(
 				(a, b) =>
 					supabaseAdmin
 						.from('inventory_lots')
-						.select('item_id, quantity_available')
-						.gt('quantity_available', 0)
+						.select('id, item_id, quantity_available, supplier_name')
 						.order('id')
 						.range(a, b),
 			),

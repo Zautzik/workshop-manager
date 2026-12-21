@@ -100,12 +100,17 @@ describe.skipIf(!hayStack)('Reporte de compras (base local)', () => {
 		const rep = r.json.data as J;
 		const fila = (rep.rows as J[]).find((x) => String(x.label).includes('139 g'))!;
 		expect(fila).toMatchObject({ bought: 900, boughtCost: 69_000, boughtWithoutCost: 0, used: 200, net: 700, stock: 700, minStock: 200 });
+		// El proveedor sale del lote, también para lo comprado y lo usado.
+		expect(fila.suppliers).toEqual([
+			{ supplier: 'Prov A', bought: 600, boughtCost: 48_000, boughtWithoutCost: 0, opening: 0, used: 200, stock: 400 },
+			{ supplier: 'Prov B', bought: 300, boughtCost: 21_000, boughtWithoutCost: 0, opening: 0, used: 0, stock: 300 },
+		]);
 		// El retiro cae en una semana completa: entra en el promedio.
 		expect(fila.reorder.avgWeekly * rep.weeks.length).toBeCloseTo(200, 6);
 		expect(fila.reorder.insufficientHistory).toBe(false);
 	});
 
-	it('por ítem: una fila por proveedor', async () => {
+	it('por ítem: una fila por ítem del catálogo', async () => {
 		const rows = ((await reporte('?groupBy=item')).json.data.rows as J[]).filter((x) => String(x.label).startsWith(marca));
 		expect(rows.map((x) => [x.bought, x.used, x.stock]).sort()).toEqual([[300, 0, 300], [600, 200, 400]]);
 	});

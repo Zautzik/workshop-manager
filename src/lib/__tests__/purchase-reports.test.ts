@@ -4,6 +4,7 @@ import {
 	consumedVsBought,
 	purchaseReport,
 	reportSheetRows,
+	supplierSheetRows,
 	localDate,
 	reorderSuggestion,
 	weekStart,
@@ -192,5 +193,39 @@ describe("correcciones 2026-12-15", () => {
 		expect(r.reorderPoint).toBe(200); // 2 semanas de entrega × 100
 		expect(r.suggestedOrder).toBe(150); // hasta 300
 		expect(reorderSuggestion({ stock: 250, weeklyUsed: [100, 100, 100, 100, 100, 100] }).suggestedOrder).toBe(0);
+	});
+});
+
+describe('un ítem por papel, proveedor en el lote (2026-12-21)', () => {
+	const lots = [
+		{ id: 'l1', item_id: 'c', quantity_available: 0, supplier_name: 'Prov X' }, // agotado
+		{ id: 'l2', item_id: 'c', quantity_available: 70, supplier_name: ' Prov Y ' },
+		{ id: 'l3', item_id: 'c', quantity_available: 5, supplier_name: null },
+	];
+	const at = '2026-12-08T15:00:00Z';
+	const txs: ReportTx[] = [
+		{ ...tx('c', 'purchase', 100, at, 10), lot_id: 'l1' },
+		{ ...tx('c', 'consumption', 110, at), lot_id: 'l1' },
+		{ ...tx('c', 'return_to_stock', 10, at), lot_id: 'l1' },
+		{ ...tx('c', 'purchase', 70, at, 12), lot_id: 'l2' },
+		{ ...tx('c', 'purchase', 5, at, 9), lot_id: 'l3', reference_code: 'IMPORT-C' },
+	];
+	const report = purchaseReport({ txs, items, lots, from: '2026-12-01', to: '2026-12-15', groupBy: 'paper' });
+
+	it('reparte por proveedor, incluido el lote ya agotado', () => {
+		expect(report.rows).toHaveLength(1);
+		expect(report.rows[0].suppliers).toEqual([
+			{ supplier: 'Prov X', bought: 100, boughtCost: 1000, boughtWithoutCost: 0, opening: 0, used: 100, stock: 0 },
+			{ supplier: 'Prov Y', bought: 70, boughtCost: 840, boughtWithoutCost: 0, opening: 0, used: 0, stock: 70 },
+			{ supplier: 'Sin proveedor', bought: 0, boughtCost: 0, boughtWithoutCost: 0, opening: 5, used: 0, stock: 5 },
+		]);
+	});
+
+	it('la suma de los proveedores es la fila del papel, y va en su hoja', () => {
+		const [row] = report.rows;
+		for (const k of ['bought', 'boughtCost', 'opening', 'used', 'stock'] as const) {
+			expect(row.suppliers.reduce((s, x) => s + x[k], 0)).toBe(row[k]);
+		}
+		expect(supplierSheetRows(report)).toHaveLength(4);
 	});
 });

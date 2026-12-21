@@ -16,6 +16,8 @@ import { paperKey, type PaperItem } from '@/lib/paper-stock';
 
 export interface ReportTx {
 	item_id: string;
+	/** El proveedor sale del lote: un papel es un ítem, venga de quien venga. */
+	lot_id?: string | null;
 	tx_type: string;
 	quantity: number | string;
 	unit_cost?: number | string | null;
@@ -284,14 +286,30 @@ export function completeWeeks(from: string, to: string): string[] {
 }
 
 export interface ReportLot {
+	id?: string;
 	item_id: string;
 	quantity_available: number | string;
+	supplier_name?: string | null;
 }
+
+/** Lo mismo que la fila, repartido por el proveedor de cada lote. */
+export interface SupplierFlow {
+	supplier: string;
+	bought: number;
+	boughtCost: number;
+	boughtWithoutCost: number;
+	opening: number;
+	used: number;
+	stock: number;
+}
+
+export const NO_SUPPLIER = 'Sin proveedor';
 
 export interface PurchaseReportRow extends ConsumedVsBought {
 	stock: number;
 	minStock: number;
 	reorder: ReorderSuggestion;
+	suppliers: SupplierFlow[];
 }
 
 export interface PurchaseReport {
@@ -327,6 +345,7 @@ export function purchaseReport(input: {
 	const byId = new Map(items.map((i) => [i.id, i]));
 	const weeks = completeWeeks(from, to);
 
+	const suppliers = supplierFlows(input.txs, input.lots, byId, { from, to, groupBy });
 	const flows = new Map(consumedVsBought(input.txs, items, { from, to, groupBy }).map((r) => [r.key, r]));
 	const usage = new Map(
 		weekly(input.txs, items, weeks, groupBy).map((r) => [r.key, r.weeks.map((w) => w.used)]),
@@ -365,6 +384,7 @@ export function purchaseReport(input: {
 			...flow,
 			stock: s,
 			minStock: min,
+			suppliers: suppliers.get(key) ?? [],
 			reorder: reorderSuggestion({
 				stock: s,
 				weeklyUsed: usage.get(key) ?? weeks.map(() => 0),
@@ -377,6 +397,95 @@ export function purchaseReport(input: {
 
 	rows.sort((a, b) => b.used - a.used || a.label.localeCompare(b.label));
 	return { from, to, groupBy, weeks, leadTimeWeeks, reviewWeeks, rows };
+}
+
+/**
+ * Reparte cada fila por proveedor. `lots` tiene que traer también los lotes
+ * agotados: si no, lo ya gastado de un proveedor aparecería «sin proveedor».
+ */
+function supplierFlows(
+	txs: ReportTx[],
+	lots: ReportLot[],
+	byId: Map<string, PaperItem>,
+	opts: { from: string; to: string; groupBy: GroupBy },
+): Map<string, SupplierFlow[]> {
+	const nameOf = (l?: ReportLot) => l?.supplier_name?.trim() || NO_SUPPLIER;
+	const lotById = new Map(lots.filter((l) => l.id).map((l) => [l.id!, l]));
+	const acc = new Map<string, Map<string, SupplierFlow>>();
+	const slot = (itemId: string, supplier: string): SupplierFlow => {
+		const { key } = groupOf(byId.get(itemId), itemId, opts.groupBy);
+		const group = acc.get(key) ?? new Map<string, SupplierFlow>();
+		acc.set(key, group);
+		const row = group.get(supplier) ?? {
+			supplier,
+			bought: 0,
+			boughtCost: 0,
+			boughtWithoutCost: 0,
+			opening: 0,
+			used: 0,
+			stock: 0,
+		};
+		group.set(supplier, row);
+		return row;
+	};
+
+	for (const lot of lots) {
+		const q = num(lot.quantity_available);
+		if (q > 0) slot(lot.item_id, nameOf(lot)).stock += q;
+	}
+
+	// Una sola regla de qué es compra y qué es uso: la de consumedVsBought.
+	const bySupplier = new Map<string, ReportTx[]>();
+	for (const tx of txs) {
+		const name = nameOf(tx.lot_id ? lotById.get(tx.lot_id) : undefined);
+		const list = bySupplier.get(name);
+		if (list) list.push(tx);
+		else bySupplier.set(name, [tx]);
+	}
+	const items = [...byId.values()];
+	for (const [supplier, own] of bySupplier) {
+		for (const f of consumedVsBought(own, items, opts)) {
+			if (!f.bought && !f.opening && !f.used) continue;
+			const group = acc.get(f.key) ?? new Map<string, SupplierFlow>();
+			acc.set(f.key, group);
+			group.set(supplier, {
+				supplier,
+				bought: f.bought,
+				boughtCost: f.boughtCost,
+				boughtWithoutCost: f.boughtWithoutCost,
+				opening: f.opening,
+				used: f.used,
+				stock: group.get(supplier)?.stock ?? 0,
+			});
+		}
+	}
+
+	return new Map(
+		[...acc].map(([key, group]) => [
+			key,
+			[...group.values()].sort((a, b) => b.bought - a.bought || b.stock - a.stock || a.supplier.localeCompare(b.supplier)),
+		]),
+	);
+}
+
+/** Hoja «Por proveedor» de la planilla. */
+export function supplierSheetRows(report: PurchaseReport): (string | number | null)[][] {
+	return [
+		['Papel', 'Unidad', 'Proveedor', 'Comprado', 'Costo comprado (CLP)', 'Comprado sin costo', 'Saldo inicial importado', 'Usado', 'Stock hoy'],
+		...report.rows.flatMap((r) =>
+			r.suppliers.map((s) => [
+				r.label,
+				r.unit,
+				s.supplier,
+				s.bought,
+				Math.round(s.boughtCost),
+				s.boughtWithoutCost,
+				s.opening,
+				s.used,
+				s.stock,
+			]),
+		),
+	];
 }
 
 /** Uso por semana sobre una lista fija de semanas. */
