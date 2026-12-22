@@ -1,6 +1,6 @@
 # GonsAdmin — Master plan to go live
 
-Last updated: 2026-11-28 · `master` (`51a84fb`, PR #3 and PR #4 merged)
+Last updated: 2026-12-22 · `master` (gap 2 deployed; changes by date at the end)
 
 This file says where the project stands and what is left before the print shop
 runs on it. Read it at the start of every session and tick items as they close.
@@ -75,7 +75,7 @@ feeds actual cost, and it must name the gap it replaces.
 | # | Gap | Stage | Due | Done when |
 | --- | --- | --- | --- | --- |
 | 1 | One purchase order covering several OTs | 1 | 2027-01-15 | One order line splits across three OTs; a short delivery names the OT missing paper |
-| 2 | Reserve paper for an OT that is not in the app | 1 | 2027-02-05 | That paper stops counting as free; withdrawing it clears the reservation. **Built 2026-12-21**, migration `20261221120000` not on the cloud yet |
+| 2 | Reserve paper for an OT that is not in the app | 1 | 2027-02-05 | That paper stops counting as free; withdrawing it clears the reservation. **Built 2026-12-21; on the cloud and on master 2026-12-22** |
 | 3 | Movement types for internal use and supplier returns | 1 | 2027-02-12 | Both recorded without posing as losses. First to cut |
 | 4 | Safe importer for the current system's stock file | 1 | 2027-01-29 | A closed month loads; an open month, a negative balance and a repeated code are refused |
 | 5 | ±2% test week by week | 1 | 2027-02-12 | A paper that failed in week 1 still shows it in week 3 |
@@ -828,7 +828,8 @@ Ordered by value to the shop.
 | 2026-12-10 | Stage 1: Abastecimiento role + «Retiro para OT externa»; 2 migrations on the cloud; integration files run one at a time | b7fea36 |
 | 2026-12-14 | Stage 1: physical count with admin approval and the ±2%-per-paper test (Inventario → Conteo); migration `20261214120000` on the cloud | 2fd37c6 |
 | 2026-12-14 | Stage 1: stock per paper across all suppliers (Inventario → Por papel); Abastecimiento sees purchase costs only | d768e6b |
-| 2026-12-21 | Gap 2: reservations warn instead of block. The movement records what it took from other OTs, managers and Abastecimiento are notified, the short OT is shown in Lotes and in its Compras window; paper can be reserved for an OT outside the app. Migration `20261221120000` must reach the cloud BEFORE this code | (this commit) |
+| 2026-12-21 | Gap 2: reservations warn instead of block. The movement records what it took from other OTs, managers and Abastecimiento are notified, the short OT is shown in Lotes and in its Compras window; paper can be reserved for an OT outside the app. Migration `20261221120000` must reach the cloud BEFORE this code | 6a003cd |
+| 2026-12-22 | Gap 2 deployed: migration `20261221120000` on the cloud first (checked: objects in place, browser roles locked out, 0 of 15 active reservations short), then the code on master. Types regenerated from the cloud; they also pick up the physical-count table and functions of `20261214120000`, never regenerated before | (this commit) |
 | 2026-12-21 | Gaps list approved with the owner's answers (§1b). One item per paper, supplier on the lot; purchase report split by supplier. Workshop sheet by station and delivery day. Fix: Hoja de Producción printed delivery dates one day early | (this commit) |
 | 2026-12-15 | Purchase report fixes: (1) order only below a reorder point (usage over the delivery time + safety), then up to the target — a paper with 7.8 weeks of cover no longer says «order»; (2) the importer's opening balance (`purchase`, ref `IMPORT-…`) is shown as «saldo inicial», not as bought. Docs corrected: health-check reading, WhatsApp redelivery limit, and catalogue + opening stock must go in one import. 4 tests red on the old code, green now | (this commit) |
 | 2026-12-15 | Compras → Reportes: bought vs used, stock today, weekly usage, weeks of cover and suggested order, by paper or by item, with Excel download (`/api/purchases/reports`, admin/manager/supervisor/abastecimiento). 3 unit + 4 database tests | (this commit) |

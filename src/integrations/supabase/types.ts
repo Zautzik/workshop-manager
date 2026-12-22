@@ -1567,6 +1567,115 @@ export type Database = {
         }
         Relationships: []
       }
+      inventory_counts: {
+        Row: {
+          adjustment_tx_id: string | null
+          counted_at: string
+          counted_by: string | null
+          counted_quantity: number
+          difference: number | null
+          id: string
+          item_id: string
+          lot_id: string
+          notes: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          system_quantity: number
+        }
+        ComputedFields: never
+        Insert: {
+          adjustment_tx_id?: string | null
+          counted_at?: string
+          counted_by?: string | null
+          counted_quantity: number
+          difference?: never
+          id?: string
+          item_id: string
+          lot_id: string
+          notes?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          system_quantity: number
+        }
+        Update: {
+          adjustment_tx_id?: string | null
+          counted_at?: string
+          counted_by?: string | null
+          counted_quantity?: number
+          difference?: never
+          id?: string
+          item_id?: string
+          lot_id?: string
+          notes?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          system_quantity?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_counts_adjustment_tx_id_fkey"
+            columns: ["adjustment_tx_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_stock_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_counts_adjustment_tx_id_fkey"
+            columns: ["adjustment_tx_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_stock_transactions_v"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_counts_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_counts_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_items_stock_v"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_counts_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_low_stock_alerts_v"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_counts_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "material_cost_v"
+            referencedColumns: ["item_id"]
+          },
+          {
+            foreignKeyName: "inventory_counts_lot_id_fkey"
+            columns: ["lot_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_lots"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_counts_lot_id_fkey"
+            columns: ["lot_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_lots_disponibilidad"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inventory_items: {
         Row: {
           barcode_value: string | null
@@ -1840,9 +1949,10 @@ export type Database = {
           created_at: string
           created_by: string | null
           expires_at: string
+          external_ot_number: string | null
           id: string
           lot_id: string
-          ot_id: string
+          ot_id: string | null
           quantity: number
           released_at: string | null
           released_reason: string | null
@@ -1853,9 +1963,10 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           expires_at: string
+          external_ot_number?: string | null
           id?: string
           lot_id: string
-          ot_id: string
+          ot_id?: string | null
           quantity: number
           released_at?: string | null
           released_reason?: string | null
@@ -1865,9 +1976,10 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           expires_at?: string
+          external_ot_number?: string | null
           id?: string
           lot_id?: string
-          ot_id?: string
+          ot_id?: string | null
           quantity?: number
           released_at?: string | null
           released_reason?: string | null
@@ -1937,6 +2049,7 @@ export type Database = {
           notes: string | null
           quantity: number
           reference_code: string | null
+          reserved_taken: number
           tx_type: Database["public"]["Enums"]["inventory_tx_type"]
           unit_cost: number | null
           work_order_id: string | null
@@ -1953,6 +2066,7 @@ export type Database = {
           notes?: string | null
           quantity: number
           reference_code?: string | null
+          reserved_taken?: number
           tx_type: Database["public"]["Enums"]["inventory_tx_type"]
           unit_cost?: number | null
           work_order_id?: string | null
@@ -1968,6 +2082,7 @@ export type Database = {
           notes?: string | null
           quantity?: number
           reference_code?: string | null
+          reserved_taken?: number
           tx_type?: Database["public"]["Enums"]["inventory_tx_type"]
           unit_cost?: number | null
           work_order_id?: string | null
@@ -8070,6 +8185,103 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      inventory_reservas_estado: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          expires_at: string | null
+          external_ot_number: string | null
+          faltan: number | null
+          id: string | null
+          item_id: string | null
+          lot_id: string | null
+          lot_number: string | null
+          ot_id: string | null
+          ot_number: string | null
+          quantity: number | null
+          quantity_available: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "inventory_lots_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_lots_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_items_stock_v"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_lots_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_low_stock_alerts_v"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_lots_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "material_cost_v"
+            referencedColumns: ["item_id"]
+          },
+          {
+            foreignKeyName: "inventory_reservations_lot_id_fkey"
+            columns: ["lot_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_lots"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_reservations_lot_id_fkey"
+            columns: ["lot_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_lots_disponibilidad"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_reservations_ot_id_fkey"
+            columns: ["ot_id"]
+            isOneToOne: false
+            referencedRelation: "ot_certificacion"
+            referencedColumns: ["ot_id"]
+          },
+          {
+            foreignKeyName: "inventory_reservations_ot_id_fkey"
+            columns: ["ot_id"]
+            isOneToOne: false
+            referencedRelation: "ot_compras_estado"
+            referencedColumns: ["ot_id"]
+          },
+          {
+            foreignKeyName: "inventory_reservations_ot_id_fkey"
+            columns: ["ot_id"]
+            isOneToOne: false
+            referencedRelation: "ot_cost_summary"
+            referencedColumns: ["ot_id"]
+          },
+          {
+            foreignKeyName: "inventory_reservations_ot_id_fkey"
+            columns: ["ot_id"]
+            isOneToOne: false
+            referencedRelation: "ot_fulfillment"
+            referencedColumns: ["ot_id"]
+          },
+          {
+            foreignKeyName: "inventory_reservations_ot_id_fkey"
+            columns: ["ot_id"]
+            isOneToOne: false
+            referencedRelation: "ots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inventory_stock_transactions_v: {
         Row: {
           category:
@@ -8090,6 +8302,7 @@ export type Database = {
           ot_number: string | null
           quantity: number | null
           reference_code: string | null
+          reserved_taken: number | null
           sku: string | null
           tx_type: Database["public"]["Enums"]["inventory_tx_type"] | null
           unit: string | null
@@ -9268,7 +9481,12 @@ export type Database = {
         }[]
       }
       liberar_reserva: {
-        Args: { p_lot_id: string; p_motivo: string; p_ot_id: string }
+        Args: {
+          p_external_ot?: string
+          p_lot_id: string
+          p_motivo: string
+          p_ot_id: string
+        }
         Returns: number
       }
       log_hr_compliance_access: {
@@ -9346,6 +9564,36 @@ export type Database = {
           p_visto_en?: string
         }
         Returns: Json
+      }
+      registrar_conteo_inventario: {
+        Args: {
+          p_by: string
+          p_counted: number
+          p_lot_id: string
+          p_notes?: string
+        }
+        Returns: {
+          adjustment_tx_id: string | null
+          counted_at: string
+          counted_by: string | null
+          counted_quantity: number
+          difference: number | null
+          id: string
+          item_id: string
+          lot_id: string
+          notes: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          system_quantity: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "inventory_counts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       replace_ot_operations: {
         Args: { p_operations: Json; p_ot_id: string }
@@ -9456,11 +9704,42 @@ export type Database = {
       reservar_lote: {
         Args: {
           p_by?: string
+          p_external_ot?: string
           p_lot_id: string
           p_ot_id: string
           p_quantity: number
         }
         Returns: Json
+      }
+      resolver_conteo_inventario: {
+        Args: {
+          p_approve: boolean
+          p_by: string
+          p_count_id: string
+          p_note?: string
+        }
+        Returns: {
+          adjustment_tx_id: string | null
+          counted_at: string
+          counted_by: string | null
+          counted_quantity: number
+          difference: number | null
+          id: string
+          item_id: string
+          lot_id: string
+          notes: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          system_quantity: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "inventory_counts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       shift_paid_hours: {
         Args: { p_break_minutes: number; p_end: string; p_start: string }
